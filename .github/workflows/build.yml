@@ -1,0 +1,23 @@
+name: Validate and build transceiver survey
+on:
+  push:
+  pull_request:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install matplotlib
+      - run: python scripts/validate.py
+      - run: python scripts/build.py
+      - name: Upload generated site and figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: optical-trx-survey-site
+          path: |
+            docs/index.html
+            plots/*.svg
+            plots/*.png
