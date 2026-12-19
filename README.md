@@ -28,7 +28,7 @@ For use in publications and presentations, please cite:
 
 ```
 @misc{optical_transceiver_survey,
-   author = {liangliang2001},
+   author = {Liang Zhao},
    title = {{Optical Transceiver Performance Survey 2000-2026}},
    note = {[Online]. Available: \url{https://github.com/liangliang2001/optical-transceiver-survey}}
 }
