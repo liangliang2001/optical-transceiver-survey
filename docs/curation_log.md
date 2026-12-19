@@ -721,4 +721,5 @@ characters (minus signs, micro) in the text layer, so signs were restored only w
 
 ## 2026-10-21: prototype
 
-JSSC-only CSV prototype with title-level screening of 179 papers; archived unchanged in `archive/prototype_2026-10-21/`.
+JSSC-only CSV prototype with title-level screening of 179 papers; archived unchanged in `archive/prototype_2026-10-21/`
+(local only since 2026-12-19, no longer in the repository).

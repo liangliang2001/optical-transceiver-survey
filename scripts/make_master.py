@@ -20,7 +20,7 @@ import schema as S  # noqa: E402
 import workbook as W  # noqa: E402
 
 DATA = P.REPO / "data"
-LEGACY = P.REPO / "archive" / "prototype_2026-10-21" / "data"   # earlier CSV pass (archived)
+LEGACY = P.REPO / "archive" / "prototype_2026-10-21" / "data"   # earlier CSV pass (local only, not in the repository)
 MANUAL_INCLUDES = [  # below the keyword threshold but in scope (curator additions)
     dict(venue="ISSCC", year="2017", paper_no="29.2", category="TRX",
          title="A Transmitter and Receiver for 100Gb/s Coherent Networks with Integrated 4×64GS/s 8b ADCs and DACs in 20nm CMOS"),

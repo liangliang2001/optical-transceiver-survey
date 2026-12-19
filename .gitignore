@@ -14,3 +14,6 @@ data/candidates/.cache/
 
 # raw keyword index of the local paper databases (scripts/discover.py); data/screening.csv holds the decisions
 data/screening_fulltext.csv
+
+# earlier prototype, kept local
+archive/

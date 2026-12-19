@@ -118,7 +118,6 @@ For use in publications and presentations, please cite:
 | `data/candidates/other_venues.csv` | Crossref candidates from the other venues with the title prefilter (input of `screen17_other_venues.csv`). |
 | `data/verification/` | Numeric report, batch change logs and source records. `fulltext_inventory.csv` maps external papers to rows. `fulltext_checks.csv` records individual numeric checks and their basis. |
 | `data/curation/batch*.txt` | The curation patches that filled the workbook, with the reasoning for each value in its Notes. |
-| `archive/prototype_2026-10-21/` | The earlier JSSC-only CSV prototype (data, dashboard, plots, scripts, workbooks), kept unchanged for reference. |
 
 ## Updating the survey
 
