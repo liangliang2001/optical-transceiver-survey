@@ -1,4 +1,4 @@
-These plots show the survey data at a glance. Click a plot to open the high-resolution png file; an svg version sits next to each one. Every plot shows one point per chip, so a conference paper and its journal version count once. Designs below 1 Gb/s per lane (mostly visible-light links) are left out. To choose your own axes and filters, download the repository and open `docs/index.html` in a browser.
+These plots show the survey data at a glance. Click a plot to open the high-resolution png file; an svg version sits next to each one. Every plot shows one point per chip, so a conference paper and its journal version count once. Designs below 1 Gb/s per lane (mostly visible-light links) are left out. To choose your own axes and filters, use the [interactive dashboard](https://liangliang2001.github.io/optical-transceiver-survey/).
 
 All plots are regenerated from the [master workbook](../xls/OpticalSurvey.xlsx) with `python scripts/build.py`. The numbers quoted below are from December 2026 (796 design points).
 

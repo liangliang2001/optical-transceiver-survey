@@ -15,14 +15,15 @@ single figure of merit. Every row instead says **which blocks its power covers**
 | TRX: complete links and transceivers | 148 | 122 | 146 | 2 |
 
 The [master workbook](xls/OpticalSurvey.xlsx) contains **796 design points from 768 papers**.
-Tick RFIC and IEDM in the dashboard's Venue filter ([direct link](docs/index.html#venue=RFIC&venue=IEDM)) to see the 30 points added in [batch 25](docs/curation_log.md).
+Tick RFIC and IEDM in the dashboard's Venue filter ([direct link](https://liangliang2001.github.io/optical-transceiver-survey/#venue=RFIC&venue=IEDM)) to see the 30 points added in [batch 25](docs/curation_log.md).
 The [literature list](data/verification/batch25_literature.csv) links to 29 included papers and 61 related papers.
 
 ## Plots and paper
 
 - **[Plots with explanations](plots/README.md)**: trends, transmitters, receivers and links, in the style of Murmann's plots page.
 - **[Short paper (PDF)](paper/optical_transceiver_survey.pdf)**: what the survey contains, how the values were checked and what they show.
-- **Dashboard**: download the repository and open `docs/index.html` in a browser. It needs no installation.
+- **[Interactive dashboard](https://liangliang2001.github.io/optical-transceiver-survey/)**: choose any two metrics and filter the designs, in the browser. To use it offline, download
+  the repository and open `docs/index.html`.
 
 For use in publications and presentations, please cite:
 
