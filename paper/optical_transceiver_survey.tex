@@ -1,0 +1,136 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,amsmath,textcomp,cite}
+\usepackage[hidelinks,pdftitle={An Open Performance Survey of Optical Transmitters, Receivers and Links, 2000-2026}]{hyperref}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi: \nolinkurl{#1}}}
+\begin{document}
+\title{An Open Performance Survey of Optical\\Transmitters, Receivers and Links, 2000--2026}
+\author{\IEEEauthorblockN{liangliang2001}
+\IEEEauthorblockA{\url{https://github.com/liangliang2001/optical-transceiver-survey}}}
+\maketitle
+
+\begin{abstract}
+We present an open survey of published optical transmitter, receiver and transceiver circuits, modeled on Murmann's ADC survey. It holds 796 design points from 768 papers in 19 journals and conferences between 2000 and 2026. Each row records what its power figure includes and how its values were checked. The data show that the fastest intensity-modulated lanes became about six to seven times faster from 2016 to 2026, while the energy per bit of the best designs fell only 1.5 to 3.9 times. They also show that many record energy figures cover only part of a link. The workbook, plots, scripts and an interactive dashboard are public.
+\end{abstract}
+
+\section{Introduction}
+Murmann's ADC survey~\cite{murmann} gave converter designers a shared picture of the state of the art: one row per published chip and a few standard plots. This survey does the same for optical links, where the usual reference is the comparison table at the end of a paper, with a handful of designs chosen by its authors.
+
+Optical circuits are also harder to compare than converters. A transmitter may drive a VCSEL, a microring, a Mach--Zehnder modulator or an electro-absorption modulator. Its quoted power may or may not include the laser, thermal tuning, clocking and serializer. Receiver sensitivity may be given as optical modulation amplitude (OMA) or as average power, at error rates from $10^{-12}$ to $10^{-2}$. No single figure of merit covers all of this, so the survey keeps these conditions next to each number.
+
+\section{The Survey}
+\subsection{Coverage}
+Table~\ref{tab:coverage} summarizes the contents. The survey covers transimpedance amplifiers (TIAs) and receivers, laser and modulator drivers, optical transmitters, and complete links, including coherent, burst-mode and visible-light designs. The largest sources are JSSC (170 rows), OFC (88), ISSCC (81), JLT (62) and ECOC (43). Candidates came from keyword searches of ISSCC and JSSC full text and of Crossref records for the other venues. The survey lists 3{,}188 screened papers with the decision for each: 768 included, 332 related and 2{,}088 excluded. Three papers under an IEEE notice for falsified data are excluded.
+
+\begin{table}[t]
+\caption{Contents of the survey (December 2026)}
+\label{tab:coverage}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & Rows & Distinct chips & Read in full \\
+\midrule
+Transmitters (TX) & 263 & 225 & 259 \\
+Receivers (RX) & 385 & 331 & 382 \\
+Links, transceivers (TRX) & 148 & 122 & 146 \\
+\midrule
+Total & 796 & 678 & 787 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Rules}
+One row is one operating point. Conference and journal versions of the same chip are linked and count once in the plots. Lane rate is the raw rate per lane. Energy per bit is the reported value or, if absent, power divided by rate. The columns \emph{Power\_scope}, \emph{Laser\_incl} and \emph{Tuning\_incl} state what the power covers. A blank cell means that the paper does not report the value or that it has not been found.
+
+\subsection{Checking}
+The values were extracted with the help of an AI assistant and then checked by script against the source pages. Of 5{,}864 checked values, 4{,}171 appear literally in the text and 703 follow by unit conversion or simple calculation. Another 910 were settled individually from a figure, a table or a calculation, with the basis recorded. The remaining 80 match except for a minus sign lost in the text layer of older PDFs. Nine rows rest on abstracts alone and are marked. No row carries the mark \emph{Human verified} yet.
+
+\section{What the Data Show}
+\subsection{Speed}
+Fig.~\ref{fig:trends}(a) averages the three fastest intensity-modulated, direct-detection (IM/DD) designs to date. Receivers reached 43~Gb/s in 2004~\cite{tran,fukuyama} and the average stayed below 50~Gb/s until 2016. It then rose from 49 to 296~Gb/s by 2026. Transmitters went from 70 to 403~Gb/s and complete links from 36 to 252~Gb/s in the same decade. Multilevel signaling is a large part of the change: 94 of the 102 IM/DD chips at 100~Gb/s and above use pulse-amplitude modulation. The fastest entries are SiGe BiCMOS circuits, a 464~Gb/s driver~\cite{dasilva} and a 360~Gb/s TIA~\cite{herbel}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_trends}
+\caption{Geometric mean of the three best IM/DD designs to date: (a)~lane rate and (b)~energy per bit at 25~Gb/s per lane and above.}
+\label{fig:trends}
+\end{figure}
+
+\subsection{Energy}
+Energy improved more slowly (Fig.~\ref{fig:trends}(b)). From 2016 to 2026 the three-design average fell 2.3 times for transmitters (0.43 to 0.18~pJ/b), 1.5 times for receivers (0.15 to 0.10~pJ/b) and 3.9 times for links (3.1 to 0.8~pJ/b). Typical designs moved too. Table~\ref{tab:median} gives the median energy at 25~Gb/s and above, which fell in all three categories between the first and last periods.
+
+\begin{table}[t]
+\caption{Median energy (pJ/b) at 25 Gb/s per lane and above, with the number of chips in parentheses}
+\label{tab:median}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+ & 2012--15 & 2016--19 & 2020--22 & 2023--26 \\
+\midrule
+TX & 7.8 (19) & 5.3 (53) & 5.8 (21) & 2.2 (51) \\
+RX & 2.7 (23) & 1.9 (36) & 2.5 (21) & 1.4 (76) \\
+TRX & 9.0 (11) & 8.6 (8) & 5.3 (4) & 3.5 (27) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:energy} plots energy against lane rate for every chip. Above 25~Gb/s the spread at a given rate is one to two orders of magnitude, far more than the change of the median with rate. Part of that spread comes from what is counted.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_energy}
+\caption{Energy per bit versus lane rate, one point per chip: (a)~transmitters by device, (b)~receivers by content and (c)~links by platform. The 16 chips below 1~Gb/s and one without a lane rate are not shown.}
+\label{fig:energy}
+\end{figure}
+
+\subsection{What a Record Covers}
+Table~\ref{tab:records} lists the current extremes and their scope. None of the three energy records is a complete link. Even the transceiver entry measured its transmit and receive paths separately, without a laser~\cite{yang}. A four-channel transmitter shows how much the scope matters: its CMOS driver uses 0.19~pJ/b, but the total is 11.5~pJ/b once the modulators and lasers are included~\cite{huynh}. That is a factor of 60 within one paper.
+
+Links that report most of their parts sit higher. A VCSEL engine reaches 0.9~pJ/b at 108~Gb/s including the VCSEL~\cite{krishnamurthy}. A co-packaged chip with 64 lanes carries 6.4~Tb/s, the highest throughput in the survey, at 4.2~pJ/b~\cite{kashmiri}.
+
+\begin{table}[t]
+\caption{Extreme IM/DD designs and what their energy covers}
+\label{tab:records}
+\centering
+\footnotesize
+\begin{tabular}{@{}l@{\;\;}r@{\;\;}r@{\;\;}p{4.15cm}@{}}
+\toprule
+Design & Gb/s & pJ/b & Energy covers \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Fastest lane}} \\
+TX \cite{dasilva} & 464 & 0.36 & Driver only, external bias tee \\
+RX \cite{herbel} & 360 & 0.27 & TIA only \\
+TRX \cite{declercq} & 320 & 4.0 & Link without laser and DSP \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Lowest energy at 25 Gb/s and above}} \\
+TX \cite{shoobi} & 38 & 0.11 & Drivers and wavelength locking, no laser \\
+RX \cite{yan} & 25 & 0.08 & Receiver without clocking \\
+TRX \cite{yang} & 200 & 0.67 & TX and RX front ends, no laser \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limits}
+The survey reflects what papers publish, and papers tend to publish good results. Power scope is missing for 28\% of the rows that have an energy value, and many papers do not say whether sensitivity is OMA or average power. Rates of coherent designs are quoted per tributary or per wavelength, so they are left out of the trends. Optics conferences were searched by circuit keywords, so papers whose titles name no circuit can be missed. Bandwidth and swing are sometimes simulated, and the notes say so where it is known. Readers should check the original paper before relying on a single value.
+
+\section{Access}
+The repository contains the Excel master workbook, CSV files, plots, scripts and the dashboard, which runs offline in a browser and plots any two metrics with filters. It contains no papers, only reported numbers and links to the sources. Corrections and new papers are welcome through GitHub issues.
+
+\section*{Acknowledgment}
+The survey follows the idea and format of B. Murmann's ADC Performance Survey. Claude (Anthropic) assisted with data extraction, checking, software and the drafting of this paper.
+
+\begin{thebibliography}{10}
+\bibitem{murmann} B. Murmann, ``ADC performance survey 1997--2026.'' [Online]. Available: \url{https://github.com/bmurmann/ADC-survey}
+\bibitem{tran} H. Tran \emph{et al.}, ``6-k$\Omega$ 43-Gb/s differential transimpedance-limiting amplifier with auto-zero feedback and high dynamic range,'' \emph{IEEE J. Solid-State Circuits}, 2004, \doi{10.1109/JSSC.2004.833547}.
+\bibitem{fukuyama} H. Fukuyama \emph{et al.}, ``Photoreceiver module using an InP HEMT transimpedance amplifier for over 40 Gb/s,'' \emph{IEEE J. Solid-State Circuits}, 2004, \doi{10.1109/JSSC.2004.833550}.
+\bibitem{dasilva} L. da Silva \emph{et al.}, ``A 460 Gb/s PAM-4 linear distributed driver with 105 GHz BW for TFLN modulators in 130nm SiGe BiCMOS,'' in \emph{Proc. IEEE RFIC}, 2026, \doi{10.1109/rfic70222.2026.11602309}.
+\bibitem{herbel} T. Herbel \emph{et al.}, ``Broadband 180-GBd PAM-4 transimpedance amplifiers utilizing lattice filters for group delay equalization in 130-nm SiGe BiCMOS,'' in \emph{Proc. IEEE BCICTS}, 2026, \doi{10.1109/bcicts66908.2026.11811912}.
+\bibitem{yang} Y. Yang \emph{et al.}, ``A 200Gbps 0.67 pJ/bit transceiver front-end for silicon-photonics with group delay and nonlinear adjustment in 28 nm CMOS,'' in \emph{Proc. IEEE RFIC}, 2026, \doi{10.1109/rfic70222.2026.11602281}.
+\bibitem{huynh} T. N. Huynh \emph{et al.}, ``Four-channel WDM transmitter with heterogeneously integrated III-V/Si photonics and low power 32 nm CMOS drivers,'' \emph{J. Lightw. Technol.}, 2016, \doi{10.1109/jlt.2016.2578644}.
+\bibitem{krishnamurthy} S. Krishnamurthy \emph{et al.}, ``A 0.9pJ/b 108Gb/s PAM-4 VCSEL-based direct-drive optical engine,'' in \emph{IEEE ISSCC Dig. Tech. Papers}, 2025, paper 36.4, \doi{10.1109/isscc49661.2025.10904635}.
+\bibitem{kashmiri} M. Kashmiri \emph{et al.}, ``A 6.4Tb/s 4.2pJ/b co-packaged optics ASIC with direct-drive integrated TIA and retimed segmented Mach-Zehnder modulator driver in 7nm FinFET,'' in \emph{IEEE ISSCC Dig. Tech. Papers}, 2026, paper 23.4, \doi{10.1109/isscc49663.2026.11409070}.
+\bibitem{declercq} J. Declercq \emph{et al.}, ``320 Gb/s unamplified transmission using 100 GHz Ge PD and TFLN MZM on a foundry-compatible SiPh platform co-packaged with traveling-wave drivers and TIAs,'' \emph{J. Lightw. Technol.}, 2026, \doi{10.1109/jlt.2026.3711806}.
+\bibitem{shoobi} A. Shoobi \emph{et al.}, ``An 8$\lambda$$\times$38Gb/s/$\lambda$ 106fJ/b optical WDM transmitter in 45nm CMOS SOI,'' in \emph{IEEE ISSCC Dig. Tech. Papers}, 2026, paper 14.2, \doi{10.1109/isscc49663.2026.11409254}.
+\bibitem{yan} P. Yan \emph{et al.}, ``A 25-Gb/s 3-D direct bond silicon photonic receiver in 12-nm FinFET,'' \emph{IEEE Solid-State Circuits Lett.}, 2024, \doi{10.1109/lssc.2023.3345252}.
+\end{thebibliography}
+\end{document}

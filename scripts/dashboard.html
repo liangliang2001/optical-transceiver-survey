@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optical Transceiver Performance Survey</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230a1c3a'/%3E%3Cstop offset='1' stop-color='%232273d6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='48' height='48' rx='11' fill='url(%23b)'/%3E%3Crect x='14' y='11' width='20' height='26' rx='5' fill='none' stroke='%23fff' stroke-width='3.4'/%3E%3Cpath d='M3 24c1.8-4.6 3.8-4.6 5.6 0s3.6 4.6 5.4 0' fill='none' stroke='%238ff0d6' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M34 28h3.5v-7h3v9H45' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='24' r='4.6' fill='%238ff0d6'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#132f5c">
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<div class="viz-root">
+ <header>
+  <div class="wrap top">
+   <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+     <defs>
+      <linearGradient id="logoBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a1c3a"/><stop offset=".55" stop-color="#123d7e"/><stop offset="1" stop-color="#2273d6"/></linearGradient>
+      <radialGradient id="logoGlow"><stop offset="0" stop-color="#8ff0d6" stop-opacity=".9"/><stop offset="1" stop-color="#8ff0d6" stop-opacity="0"/></radialGradient>
+     </defs>
+     <rect width="48" height="48" rx="12" fill="url(#logoBg)"/>
+     <rect x=".5" y=".5" width="47" height="47" rx="11.5" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+     <path d="M20.5 9.5v4M27.5 9.5v4M20.5 34.5v4M27.5 34.5v4" stroke="#9cc0ff" stroke-width="2" stroke-linecap="round"/>
+     <rect x="15.5" y="13.5" width="17" height="21" rx="4" fill="#ffffff" fill-opacity=".1" stroke="#fff" stroke-width="2.2"/>
+     <path d="M4.5 24c1.9-4.2 3.8-4.2 5.6 0s3.8 4.2 5.4 0" fill="none" stroke="#8ff0d6" stroke-width="2.3" stroke-linecap="round"/>
+     <path d="M32.5 27.5h2.6v-6h2.8v9h2.8v-4.5h3" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+     <circle cx="24" cy="24" r="7.5" fill="url(#logoGlow)"/>
+     <circle cx="24" cy="24" r="2.9" fill="#8ff0d6"/>
+    </svg>
+    <div><h1>Optical Transceiver Survey</h1><p class="tagline">Published optical transmitter, receiver and link ICs, measured on one scale.</p><div class="sub" id="summary"></div></div>
+   </div>
+   <div class="actions">
+    <a href="#space">Design space</a><a href="#records">Design table</a><a href="#methods">Methods</a>
+    <button class="btn icon" id="theme" type="button" aria-label="Switch theme"></button>
+    <button class="btn" id="share" type="button" title="Copy a link that reopens this exact view: tab, axes, filters and zoom"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 0 1 3.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 0 1-3.7-3.7L5.3 7.8"/></svg><span>Copy link</span></button>
+    <button class="btn primary" id="exp"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M2 10v4h12v-4"/></svg> Export CSV</button>
+   </div>
+  </div>
+ </header>
+ <main class="wrap">
+  <div class="navigation">
+   <div class="tabs" role="group" aria-label="Design type" id="tabs"></div>
+   <div class="tools">
+    <label class="search">
+     <svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="5.75"/><path d="m12 12 5 5" stroke-linecap="round"/></svg>
+     <input type="search" id="fQ" aria-label="Search designs" placeholder="Search title, author, DOI, notes…">
+    </label>
+    <button class="lnk" id="reset">Reset filters</button>
+   </div>
+  </div>
+  <div class="filters">
+   <div class="f" id="fTypeWrap"><span>Type</span><div class="ms" id="fType"></div></div>
+   <div class="f"><span>Link type</span><div class="ms" id="fLink"></div></div>
+   <div class="f"><span>Group</span><div class="ms" id="fGroup"></div></div>
+   <div class="f"><span>Venue</span><div class="ms" id="fVenue"></div></div>
+   <div class="f"><span>Modulation</span><div class="ms" id="fMod"></div></div>
+   <div class="years"><label class="f">From<select id="fY0"></select></label><label class="f">To<select id="fY1"></select></label></div>
+   <label class="chk"><input type="checkbox" id="fPrim"> One point per chip</label>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="panels">
+   <section class="card chart">
+    <div class="row2"><div><p class="eyebrow">Explore</p><h2 id="ptitle"></h2></div><span class="cap" id="pcap"></span></div>
+    <div class="axes">
+     <div><label class="f">X<select id="ax" aria-label="X axis"></select></label><label class="chk"><input type="checkbox" id="lx"> Log</label></div>
+     <div><label class="f">Y<select id="ay" aria-label="Y axis"></select></label><label class="chk"><input type="checkbox" id="ly"> Log</label></div>
+    </div>
+    <div class="ptools">
+     <label class="chk" title="Connect the designs that no other visible design beats on both axes. With Year on X, the line follows the record over time. Power scopes differ between designs, so compare like with like."><input type="checkbox" id="front"> Best-in-class frontier</label>
+     <label class="chk" title="Write the design ID next to each point when at most 80 points are in view"><input type="checkbox" id="labels"> Label points</label>
+     <span class="cap" id="zoomHint">Drag across the plot to zoom in.</span>
+     <button class="lnk" id="unzoom" type="button" hidden>Reset zoom</button>
+     <div class="figdl" id="figdl">
+      <button class="btn sm" id="figBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="figPanel"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M2 10v4h12v-4"/></svg> Download figure</button>
+      <div class="figpanel" id="figPanel" role="group" aria-label="Download figure" hidden>
+       <div class="figprev" id="figPrev" aria-label="Figure preview"></div>
+       <p class="cap">IEEE style: Times, 8 pt text, boxed axes with inward ticks, white background. The figure shows the current view: filters, zoom, hidden points, frontier and labels.</p>
+       <div class="figw" role="radiogroup" aria-label="Figure width">
+        <label><input type="radio" name="figw" value="1" checked> Single column <small>3.5 in</small></label>
+        <label><input type="radio" name="figw" value="2"> Double column <small>7.16 in</small></label>
+       </div>
+       <div class="figfmt">
+        <button class="btn" type="button" data-f="pdf" title="Vector PDF. Uses the standard Times and Symbol fonts without embedding them; IEEE PDF eXpress needs embedded fonts, so run the final paper through Ghostscript or use PNG.">PDF <small>vector</small></button>
+        <button class="btn" type="button" data-f="svg" title="Vector SVG for Word, Visio or Inkscape. Text stays editable.">SVG <small>editable</small></button>
+        <button class="btn" type="button" data-f="png" title="600 dpi raster with the resolution stored in the file, so it imports at its print size.">PNG <small>600 dpi</small></button>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="plotbox"><svg class="plot" id="plot" role="img" aria-labelledby="ptitle" aria-describedby="pcap"></svg><div class="tip" id="tip"></div></div>
+    <div class="shapes">
+     <span>● ISSCC</span><span>■ JSSC</span><span>▲ Other conference</span><span>◆ Other journal</span>
+    </div>
+    <div class="hidbar" id="hidbar" hidden></div>
+    <p class="hint" id="plotNote"></p>
+   </section>
+   <section class="card coverage">
+    <div class="row2"><div><p class="eyebrow">Coverage</p><h2>Venue statistics</h2></div></div>
+    <p class="cap">Design points and papers per venue in the current selection, with the years they span. Select a venue to filter the dashboard.</p>
+    <div class="key" id="venueKey"></div>
+    <div id="bars"></div>
+    <div class="row2" id="barTools"><button class="lnk" id="more"></button><button class="lnk" id="clearGroup" hidden>Clear venue</button></div>
+    <p class="vsum" id="venueSum"></p>
+   </section>
+  </div>
+  <section class="card space" id="space">
+   <div class="row2">
+    <div><p class="eyebrow">Design space</p><h2>Symbol rate × bits per symbol × lanes</h2></div>
+    <span class="cap" id="dsCap"></span>
+   </div>
+   <p class="cap lead">Each design sits at its symbol rate, its bits per symbol and its number of parallel lanes. Faster symbols and denser formats lead up and to the right (fast and narrow); more wavelengths or fibers lead toward the front (slow and wide). Drag to rotate, hover for details, select a point to pin it.</p>
+   <div class="dstools">
+    <div class="seg" role="group" aria-label="View" id="dsViews">
+     <button type="button" data-v="3d" aria-pressed="true">3D</button>
+     <button type="button" data-v="xy" aria-pressed="false">Rate × bits</button>
+     <button type="button" data-v="xz" aria-pressed="false">Rate × lanes</button>
+     <button type="button" data-v="zy" aria-pressed="false">Lanes × bits</button>
+    </div>
+    <label class="f inline">Symbol rate from<select id="dsMin"><option value="0">All</option><option value="1" selected>1 GBd</option><option value="10">10 GBd</option></select></label>
+    <label class="f inline">Color<select id="dsColor"><option value="group">Type or group</option><option value="year">Year</option></select></label>
+    <label class="chk"><input type="checkbox" id="dsArrows" checked> Trend arrows</label>
+    <label class="chk" title="A thin line from each design down to the floor of the box"><input type="checkbox" id="dsDrop"> Drop lines</label>
+    <label class="chk"><input type="checkbox" id="dsSpin"> Auto-rotate</label>
+    <div class="dsdl"><span class="cap">Download</span>
+     <button class="btn sm" type="button" data-f="svg" title="Vector SVG of this view, white background">SVG</button>
+     <button class="btn sm" type="button" data-f="png" title="3600 × 2280 px PNG of this view at 300 dpi">PNG</button>
+    </div>
+   </div>
+   <div class="dsgrid">
+    <div class="dsplot"><svg class="plot3d" id="ds" tabindex="0" role="img" aria-label="Design space: symbol rate, bits per symbol and lanes. Drag or use the arrow keys to rotate; Home resets the view."></svg><div class="tip" id="dsTip"></div></div>
+    <aside class="dsside" id="dsSide" aria-label="Design-space summary"></aside>
+   </div>
+   <div class="legend" id="dsLegend"></div>
+   <p class="hint" id="dsNote"></p>
+  </section>
+  <section class="card" id="records">
+   <div class="row2"><div><p class="eyebrow">Records</p><h2>Design table <span id="recordCount"></span></h2><p class="cap">Select an ID for measurements, source and notes. Titles open the papers. A blank cell means the value is unavailable.</p></div>
+    <button class="btn" id="expTable">Export CSV</button></div>
+   <div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+   <div id="empty" hidden>No designs match these filters. <button class="lnk" id="clearEmpty">Reset filters</button></div>
+  </section>
+  <details class="card foot" id="methods"><summary>Methods, validation &amp; static plots</summary><div id="foot"></div></details>
+ </main>
+</div>
+<script>
+const P=__PAYLOAD__;
+__JS__
+</script>
+</body>
+</html>

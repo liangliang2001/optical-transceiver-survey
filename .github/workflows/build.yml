@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install matplotlib
+      - run: pip install matplotlib openpyxl
       - run: python scripts/validate.py
       - run: python scripts/build.py
       - name: Upload generated site and figures
@@ -19,5 +19,6 @@ jobs:
           name: optical-trx-survey-site
           path: |
             docs/index.html
+            data/*.csv
             plots/*.svg
             plots/*.png

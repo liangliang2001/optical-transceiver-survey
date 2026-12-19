@@ -1,0 +1,12 @@
+# Batch 15 - corrections from the cross-check of full-text values (scripts/crosscheck.py, 2026-12-10)
+TRX JSSC2020_Raj | Wavelength_nm=1550; Notes=Hybrid SiPh link with GeSi EAM (T-coil over-peaked TX) and EA photodetection; 3-stage T-coil TIA + CTLE, no DFE; 2 dB link margin; stud-bump assembly; C-band GeSi Franz-Keldysh EAM (wavelength corrected from 1310 at cross-check)
+TRX JSSC2024_Kwon | Wavelength_nm=1530; Notes=Framed pulsewidth modulation (75% coding gain over NRZ); 6 dB better sensitivity than PAM-4 back-to-back, 8 dB SNR gain over NRZ at 15 km; TOSA/ROSA based; 1530 nm EAM TOSA in the measurement
+TRX JSSC2009_Schow | Energy_pJb=4.44; Notes=Journal version (two Optochip variants: high-speed and low-power); <5 mW/Gb/s/link; journal reports 4.44 mW/Gb/s per link (ISSCC 2008 version: 4.65)
+TX ISSCC2020_12.3 | Rate_Gbps=160; Notes=Quad linear driver; gain 13-22.5 dB; THD <3% at 10 GHz; EO BW 43 GHz; 64 GBd DP-16QAM (512 Gb/s) and DP-32QAM (640 Gb/s, 1.4 mW/Gb/s); crosstalk <-43 dB; Rate = 640 Gb/s DP-32QAM gross / 4 tributaries (128 for DP-16QAM)
+TX ISSCC2024_12.1 | Wavelength_nm=-; Notes=Two-section p-n/capacitive MRMs with autonomous locking; 15 fJ/b at 5 Gb/s; ER >10 dB, FSR 12.8 nm; full TX 0.328 pJ/b at 32 Gb/s per JSSC version; wavelength not stated in the text
+RX ISSCC2018_16.3 | Wavelength_nm=-; Notes=Rapid power-on + BB-CDR lock in 6.8 ns (384 UI) for adaptive/power-cycled links; GaAs PD 25 GHz; energy ~constant 10-56 Gb/s; sensitivity not reported in text (BER contours at -4 dBm OMA); VCSEL wavelength not stated in the text
+RX ISSCC2012_7.1 | Wavelength_nm=-; Notes=TIA-less RC double-sampling front end with dynamic offset modulation and demux; -12.5 dBm at 10 Gb/s; current sensitivity 75 uA at 14.2 Gb/s, 160 uA at 24 Gb/s; >200 fF input capacitance; wavelength not stated in the text
+RX ISSCC2010_20.2 | Wavelength_nm=-; BW_GHz=-; Notes=OEIC with on-chip 70x70 um Si PD; LA with negative-impedance compensation (45 dB, 6.9 GHz); overall RX bandwidth and wavelength not stated in the text
+TX ISSCC2022_17.2 | Swing_Vppd=-; Notes=TDEC 0.76 dB; 10 dBm laser input at 1550 nm; driver swing not stated in the text
+RX JSSC2018_GarciaLopez-b | Source=JSSC_PAPERDB:JSSC/2018/JSSC-2018-02/100 Gbs Differential Linear TIAs With Less Than 10 pA sqrtmathrmHz in 130-nm SiGeC BiCMOS.pdf
+TX JSSC2006_Li-b | Source=JSSC_PAPERDB:JSSC/2006/5/01624391.pdf

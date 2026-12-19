@@ -8,3 +8,9 @@ node_modules/
 !.env.example
 .DS_Store
 Thumbs.db
+
+# discovery cache (raw API responses and abstracts; publisher text stays local)
+data/candidates/.cache/
+
+# raw keyword index of the local paper databases (scripts/discover.py); data/screening.csv holds the decisions
+data/screening_fulltext.csv

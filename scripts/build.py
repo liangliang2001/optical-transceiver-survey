@@ -1,102 +1,472 @@
-#!/usr/bin/env python3
-"""Build single-file, zero-dependency dashboard and publication-ready SVG/PNG previews."""
+"""Regenerate every output from the master workbook xls/OpticalSurvey.xlsx.
+
+    python scripts/build.py              # validate, then CSV snapshots + plots + dashboard
+    python scripts/build.py --no-plots   # skip matplotlib (CSV + dashboard only)
+    python scripts/build.py --force      # build even if validate.py reports errors
+
+Outputs (all regenerated, never edit them by hand):
+    data/transmitter_survey.csv, receiver_survey.csv, transceiver_survey.csv   one row per design point
+    data/screening.csv, data/field_dictionary.csv
+    plots/*.png + *.svg                                                         Murmann-style scatter plots
+    docs/index.html                                                             self-contained dashboard
+
+Derived columns (added to the CSVs and the dashboard, never typed in the workbook):
+    Group           colour group used in the plots (device / receiver scope / platform family)
+    Energy_calc_pJb Energy_pJb if reported, else Power_mW / Rate_Gbps (TRX: Power_mW / Agg_Gbps)
+    Energy_basis    "reported", "Power/Rate" or "Power/Agg"
+    FoM_TIA         10^(Zt_dBOhm/20) * BW_GHz / Power_mW  [Ohm*GHz/mW], RX rows with RX_scope TIA or AFE
+    Primary         "Y" for one row per chip: conference and journal versions (Same_chip) count once;
+                    the row with better evidence / more numbers wins (journal on a tie)
+    Duplicate_of    for Primary = "N": the row that represents the chip
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import json
+import math
+import sys
+from collections import Counter
 from pathlib import Path
-import csv, json
-from validate import check,FILES,ROOT,NUMERIC
-DOCS=ROOT/'docs'; PLOTS=ROOT/'plots'
 
-def read_all():
-    data={}
-    for section,filename in FILES.items():
-        with (ROOT/'data'/filename).open(newline='',encoding='utf-8-sig') as f: rows=list(csv.DictReader(f))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import schema as S  # noqa: E402
+import validate as V  # noqa: E402
+import workbook as W  # noqa: E402
+
+REPO = W.REPO
+DATA, PLOTS, DOCS = REPO / "data", REPO / "plots", REPO / "docs"
+CSV_NAMES = {"TX": "transmitter_survey.csv", "RX": "receiver_survey.csv", "TRX": "transceiver_survey.csv"}
+EVID_RANK = {"Human verified": 4, "Full text (cross-checked)": 3, "Full text (auto)": 2, "Abstract only": 1, "Pending": 0}
+DERIVED_COLS = {"TX": ["Group", "Energy_calc_pJb", "Energy_basis", "Primary", "Duplicate_of"],
+                "RX": ["Group", "Energy_calc_pJb", "Energy_basis", "FoM_TIA", "Primary", "Duplicate_of"],
+                "TRX": ["Group", "Energy_calc_pJb", "Energy_basis", "Primary", "Duplicate_of"]}
+
+# Colour groups: three hues + neutral "Other". Checked with the dataviz palette validator on all pairs (scatter):
+# worst colour-blind separation dE 10.5 light / 10.9 dark (target 8), normal vision 17.8 / 19.6 (floor 15),
+# every hue >= 3:1 against its surface (#ffffff light, #152233 dark).
+GROUPS = {"TX": ["VCSEL", "Microring (MRM)", "MZM / EAM", "Other device"],
+          "RX": ["TIA / AFE", "Full RX (CDR, EQ, ADC)", "Coherent", "Scope not stated"],
+          "TRX": ["VCSEL", "Silicon photonics", "DSP-based", "Other platform"]}
+LIGHT = ["#2166c4", "#e0602a", "#129a74", "#444b57"]
+DARK = ["#4a8ee8", "#ec7440", "#22b08a", "#c5ccd6"]
+INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+SHEET_NAME = {"TX": "Optical transmitters and drivers", "RX": "Optical receivers and TIAs",
+              "TRX": "Optical transceivers and links"}
+
+
+def num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def links(r):
+    return [t.strip() for t in str(r.get("Same_chip", "")).split(";") if t.strip()]
+
+
+def group(sheet, r):
+    g = GROUPS[sheet]
+    if sheet == "TX":
+        d = r.get("Device", "")
+        return g[0] if d == "VCSEL" else g[1] if d == "MRM" else \
+            g[2] if d in ("MZM", "Segmented MZM", "IQ-MZM", "EML/EAM") else g[3]
+    if sheet == "RX":
+        if r.get("Link_type") == "Coherent" or r.get("RX_scope") == "Coherent AFE":
+            return g[2]
+        sc = r.get("RX_scope", "")
+        return g[0] if sc in ("TIA", "AFE") else g[1] if sc in ("RX", "RX+ADC/DSP") else g[3]
+    p = r.get("Platform", "")
+    return g[0] if p == "VCSEL" else g[1] if p in ("SiPh-MRM", "SiPh-MZM", "Monolithic EPIC") else \
+        g[2] if p in ("PAM4 DSP", "Coherent DSP", "PAM4 retimer") else g[3]
+
+
+def derive(data):
+    for s, rows in data.items():
         for r in rows:
-            for key in NUMERIC & r.keys():
-                r[key] = float(r[key]) if r.get(key) else None
-                if r[key] is not None and r[key].is_integer(): r[key]=int(r[key])
-        data[section]=rows
-    return data
+            e, p, rate, agg = (num(r.get(k)) for k in ("Energy_pJb", "Power_mW", "Rate_Gbps", "Agg_Gbps"))
+            basis = ""
+            if e is not None:
+                basis = "reported"
+            elif p and s == "TRX" and agg:
+                e, basis = p / agg, "Power/Agg"
+            elif p and s != "TRX" and rate:
+                e, basis = p / rate, "Power/Rate"
+            r["Energy_calc_pJb"] = round(e, 4) if e is not None else ""
+            r["Energy_basis"] = basis
+            if s == "RX":
+                zt, bw = num(r.get("Zt_dBOhm")), num(r.get("BW_GHz"))
+                ok = zt is not None and bw and p and r.get("RX_scope") in ("TIA", "AFE")
+                r["FoM_TIA"] = round(10 ** (zt / 20) * bw / p, 1) if ok else ""
+            r["Group"] = group(s, r)
+        _primary(s, rows)
 
-HTML=r'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Auditable JSSC Optical TX RX and TRX survey with interactive plots"><title>Optical Transceiver Survey · TX / RX / TRX</title>
-<style>
-:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#14263a;background:#f3f6fa;scroll-behavior:smooth}
-*{box-sizing:border-box}body{margin:0} header{background:linear-gradient(125deg,#0b1d33 5%,#204f78 95%);color:#fff;padding:35px max(24px,calc((100vw - 1280px)/2)) 36px} .eyebrow{text-transform:uppercase;letter-spacing:.16em;color:#91c8ea;font-size:11px;font-weight:700}
-header h1{font-size:32px;letter-spacing:-1px;margin:7px 0 11px;font-weight:750}header p{color:#d6e6f5;line-height:1.65;font-size:14px;max-width:900px;margin:0}
-main{max-width:1310px;margin:24px auto;padding:0 22px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 17px}.tab{font-size:14px;padding:12px 19px;border-radius:9px;border:1px solid #c9d6e3;background:white;color:#284760;cursor:pointer;font-weight:700}.tab.active{background:#184e75;border-color:#184e75;color:white}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.stat,.panel{background:white;border:1px solid #dce5ef;border-radius:13px;box-shadow:0 3px 15px #12263c08}.stat{padding:17px}.stat b{display:block;font-size:24px;color:#184e75}.stat small{display:block;color:#677b8f;margin-top:5px}
-.panel{padding:22px;margin-bottom:19px}.panel h2{margin:0 0 6px;font-size:18px}.description{margin:0 0 17px;color:#64788b;font-size:12.5px;line-height:1.7}.controls{display:flex;flex-wrap:wrap;gap:11px;margin-bottom:14px}.control{flex:1;min-width:155px}label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.065em;color:#61788f;font-weight:700;margin-bottom:6px}select,input{width:100%;border:1px solid #d0dce9;padding:10px 11px;border-radius:8px;color:#1c3145;background:#fff;font:inherit;font-size:13px}
-svg{width:100%;height:auto;max-height:440px;display:block}.legend{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.key{display:inline-block;border-radius:99px;width:9px;height:9px;margin-right:5px}.muted{color:#728598;font-size:12px}.table-scroll{max-height:530px;overflow:auto}table{width:100%;min-width:1050px;border-collapse:collapse;font-size:12.5px}th{position:sticky;top:0;background:#f4f7fa;text-align:left;color:#566f84;text-transform:uppercase;font-size:10.5px;letter-spacing:.045em;z-index:1}th,td{border-bottom:1px solid #e8edf3;padding:12px 11px;vertical-align:top}tbody tr:hover{background:#f4f8fd}td.paper{max-width:370px;line-height:1.46;font-weight:600}a{color:#1567a2;text-decoration:none}a:hover{text-decoration:underline}td.paper small{font-weight:400;color:#6b7e92;display:block;margin-top:4px}.status{background:#edf4fa;border-radius:6px;padding:3px 7px;color:#47647e;font-size:11px;white-space:nowrap}.topline{display:flex;align-items:center;justify-content:space-between;gap:15px}button.export{border:1px solid #9cbad1;border-radius:8px;background:white;color:#1c5c85;padding:8px 12px;white-space:nowrap;cursor:pointer}button.export:hover{background:#eef7fc}
-footer{padding:4px 0 30px;color:#64788a;font-size:12px;line-height:1.7}code{background:#eef3f7;padding:1px 4px;border-radius:3px}#empty{font-size:13px;color:#6b8497}
-@media(max-width:740px){header{padding:28px 24px}header h1{font-size:25px}.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}.topline{align-items:start}.tab{flex:1}}
-</style></head><body><header><div class="eyebrow">JSSC · Curated Literature Database</div><h1>Optical Transceiver Survey</h1>
-<p>A Murmann-style, evidence-traceable performance survey for <strong>Optical RX</strong>, <strong>Optical TX</strong>, and complete <strong>Optical TRX</strong>. Each point is linked to a source. Evidence varies by record: read the review status and scope notes before comparing measurements.</p></header>
-<main><nav class="tabs" aria-label="Survey category"><button class="tab active" data-view="RX">Optical RX / TIA</button><button class="tab" data-view="TX">Optical TX / Driver</button><button class="tab" data-view="TRX">Complete Optical TRX</button></nav>
-<section class="stats"><div class="stat"><b id="count">–</b><small>Curated entries</small></div><div class="stat"><b id="years">–</b><small>Publication span</small></div><div class="stat"><b id="maxrate">–</b><small>Max demonstrated lane rate, Gb/s</small></div><div class="stat"><b id="dois">–</b><small>Distinct DOI records</small></div></section>
-<section class="panel"><h2 id="sectiontitle">Performance Explorer</h2><p id="context" class="description"></p>
-<div class="controls"><div class="control"><label for="x">X-axis</label><select id="x"></select></div><div class="control"><label for="y">Y-axis</label><select id="y"></select></div><div class="control"><label for="mod">Modulation</label><select id="mod"><option value="all">All types</option><option value="PAM4">PAM4</option><option value="NRZ">NRZ</option></select></div><div class="control"><label for="scope">Energy scope</label><select id="scope"></select></div></div>
-<svg id="plot" viewBox="0 0 1050 385" role="img" aria-label="Data rate and selected performance metric scatter plot"></svg>
-<div class="legend"><span><span class="key" style="background:#2273b8"></span>PAM4</span><span><span class="key" style="background:#e0a04a"></span>NRZ</span><span id="plotted" class="muted"></span><span class="muted">Hover for paper/measurement; click a point to open its source.</span></div>
-</section>
-<section class="panel"><div class="topline"><div><h2>Paper &amp; Implementation Database</h2><p class="description">DOI matches across TX, RX and TRX intentionally link the same publication. Empty measurements mean unreported / not verified, never zero.</p></div><button id="export" class="export">Export filtered CSV</button></div>
-<div class="controls"><div class="control"><label for="search">Search titles, topologies, notes, DOI</label><input type="search" id="search" placeholder="Search MZM, MRM, VCSEL, TIA, CTLE..."></div><div class="control"><label for="yearfilter">Year</label><select id="yearfilter"></select></div></div>
-<div class="table-scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></section>
-<footer>Source-of-truth files: <code>data/receiver_survey.csv</code>, <code>data/transmitter_survey.csv</code>, <code>data/transceiver_survey.csv</code>. Scope notes must be respected (e.g., laser-included TX power vs driver-only power, optical vs electrical metrics, BER thresholds, and different TX-only vs full-TRX speed). Inspired by <a href="https://github.com/bmurmann/ADC-survey" target="_blank" rel="noopener">B. Murmann's ADC Survey</a>; independent prototype, not affiliated with IEEE or Murmann.</footer></main>
-<script>
-const DATA=__DATA__;
-const SCHEMA={
- RX:{name:'Optical RX / TIA',description:'Gain, bandwidth, IRN, sensitivity and energy are receiver-centric. Match photodiode, error metric (BER or SER), threshold, modulation and power scope.',x:[['per_lane_rate_gbps','Per-lane data rate (Gb/s)'],['year','JSSC year'],['bandwidth_ghz','RX bandwidth (GHz)'],['process_nm','Process (nm)']],y:[['energy_pj_bit','RX energy (pJ/bit)'],['bandwidth_ghz','RX bandwidth (GHz)'],['transimpedance_db_ohm','Transimpedance (dBΩ)'],['irn_ua_rms','IRN (μA rms)'],['sensitivity_dbm','Sensitivity (dBm)'],['power_mw','RX power (mW)']],columns:[['year','Year'],['paper','Paper / DOI'],['architecture','Receiver architecture'],['modulation','Mod.'],['per_lane_rate_gbps','Rate'],['bandwidth_ghz','BW'],['energy_pj_bit','Energy'],['energy_scope','Energy scope'],['review_status','Evidence']]},
- TX:{name:'Optical TX / Driver',description:'TX-specific metrics: modulator type, driver topology, optical extinction ratio, TDECQ, electrical swing and TX energy. A TX-only maximum rate may exceed the matched TRX rate.',x:[['per_lane_rate_gbps','Per-lane data rate (Gb/s)'],['year','JSSC year'],['bandwidth_ghz','TX driver bandwidth (GHz)'],['process_nm','Process (nm)']],y:[['energy_pj_bit','TX energy (pJ/bit)'],['extinction_ratio_db','Optical ER (dB)'],['tdecq_db','TDECQ (dB)'],['driver_swing_vpp','Electrical swing (Vpp)'],['jitter_ps_rms','RMS jitter (ps)'],['power_mw','TX power (mW)']],columns:[['year','Year'],['paper','Paper / DOI'],['driver_architecture','TX driver'],['modulator_type','Modulator'],['per_lane_rate_gbps','Rate'],['extinction_ratio_db','ER'],['tdecq_db','TDECQ'],['energy_pj_bit','Energy'],['energy_scope','Energy scope'],['review_status','Evidence']]},
- TRX:{name:'Complete Optical TRX',description:'System-level entries cover linked TX and RX under one DOI. Full-link per-lane rate and energy are separate from standalone TX or RX performance.',x:[['per_lane_rate_gbps','Complete TRX lane rate (Gb/s)'],['year','JSSC year'],['process_nm','Process (nm)']],y:[['total_energy_pj_bit','Complete TRX energy (pJ/bit)'],['optical_ber','Full-link BER'],['tx_max_lane_rate_gbps','Standalone TX maximum rate (Gb/s)'],['rx_max_lane_rate_gbps','Standalone RX maximum rate (Gb/s)']],columns:[['year','Year'],['paper','Paper / DOI'],['optical_platform','Optical platform'],['tx_modulator','TX'],['rx_architecture','RX'],['per_lane_rate_gbps','TRX rate'],['tx_max_lane_rate_gbps','TX-only rate'],['total_energy_pj_bit','TRX energy'],['power_scope','Scope'],['review_status','Evidence']]}
-};
-let current='RX';const $=x=>document.getElementById(x);const n=v=>(v===null||v===''||v===undefined)?null:Number(v);const fmt=(v,k,r)=>{if(v===null||v===undefined||v==='')return '—';let s=String(v);if(k==='per_lane_rate_gbps'||k==='tx_max_lane_rate_gbps')return s+' Gb/s';if(k==='bandwidth_ghz')return (r.bandwidth_qualifier||'')+s+' GHz';if(k==='energy_pj_bit'||k==='total_energy_pj_bit')return s+' pJ/bit';if(k==='extinction_ratio_db')return s+' dB';if(k==='tdecq_db')return (r.tdecq_qualifier||'')+s+' dB';return s};
-const svg=(tag,attrs={},content=null)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(content!==null)e.textContent=content;return e};
-const option=(value,label)=>{let e=document.createElement('option');e.value=value;e.textContent=label;return e};
-function filtered(){let q=$('search').value.toLowerCase();return DATA[current].filter(r=>($('mod').value==='all'||r.modulation===$('mod').value)&&($('scope').value==='all'||r.energy_scope===$('scope').value)&&($('yearfilter').value==='all'||String(r.year)===$('yearfilter').value)&&Object.values(r).some(v=>String(v??'').toLowerCase().includes(q)));}
-function refreshView(which){current=which;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===which);b.setAttribute('aria-pressed',String(b.dataset.view===which))});let cfg=SCHEMA[which],rows=DATA[which];$('sectiontitle').textContent=cfg.name+' Performance Explorer';$('context').textContent=cfg.description+' Missing values are excluded; inequalities denote bounds, not exact point estimates.';
-  for(let [key,items] of [['x',cfg.x],['y',cfg.y]]){$(key).textContent='';items.forEach(([v,l])=>$(key).append(option(v,l)));}
-  $('scope').textContent='';$('scope').append(option('all','All energy scopes'));[...new Set(rows.map(r=>r.energy_scope).filter(Boolean))].sort().forEach(s=>$('scope').append(option(s,s)));
-  $('yearfilter').textContent='';$('yearfilter').append(option('all','All years'));[...new Set(rows.map(r=>r.year))].sort((a,b)=>b-a).forEach(y=>$('yearfilter').append(option(y,String(y))));$('mod').value='all';$('search').value='';
-  $('count').textContent=rows.length;let ys=rows.map(r=>r.year);$('years').textContent=Math.min(...ys)+'–'+Math.max(...ys);$('maxrate').textContent=Math.max(...rows.map(r=>r.per_lane_rate_gbps||0));$('dois').textContent=new Set(rows.map(r=>r.doi)).size;
-  $('thead').textContent='';let tr=document.createElement('tr');cfg.columns.forEach(([k,title])=>{let th=document.createElement('th');th.textContent=title;tr.append(th)});$('thead').append(tr);update();}
-function plot(rows){let X=$('x').value,Y=$('y').value,chart=$('plot');chart.textContent='';let pts=rows.filter(r=>Number.isFinite(n(r[X]))&&Number.isFinite(n(r[Y]))).map(r=>({...r,x:n(r[X]),y:n(r[Y])}));$('plotted').textContent=`${pts.length} plotted / ${rows.length} selected`;let x0=85,x1=1015,y0=18,y1=320;
- if(!pts.length){chart.append(svg('text',{x:525,y:170,'text-anchor':'middle',fill:'#6b8195','font-size':15},'No source-verified measurements for the selected axes and filters.'));return;}
- let xmin=Math.min(...pts.map(r=>r.x)),xmax=Math.max(...pts.map(r=>r.x));let ymin=Math.min(...pts.map(r=>r.y)),ymax=Math.max(...pts.map(r=>r.y));let dx=(xmax-xmin)||Math.max(1,Math.abs(xmin)*.25),dy=(ymax-ymin)||Math.max(1,Math.abs(ymin)*.25);xmin-=dx*.13;xmax+=dx*.14;ymin-=dy*.15;ymax+=dy*.16;if(['energy_pj_bit','total_energy_pj_bit','tdecq_db','extinction_ratio_db'].includes(Y))ymin=Math.min(0,ymin);
- const px=v=>x0+(v-xmin)/(xmax-xmin)*(x1-x0),py=v=>y1-(v-ymin)/(ymax-ymin)*(y1-y0);
- for(let t=0;t<=5;t++){let yy=y1-t*(y1-y0)/5,xx=x0+t*(x1-x0)/5,a=ymin+t*(ymax-ymin)/5,b=xmin+t*(xmax-xmin)/5;chart.append(svg('line',{x1:x0,y1:yy,x2:x1,y2:yy,stroke:'#e1e8ef'}));chart.append(svg('text',{x:x0-12,y:yy+4,'text-anchor':'end','font-size':11,fill:'#63788c'},a.toPrecision(3)));chart.append(svg('text',{x:xx,y:y1+20,'text-anchor':'middle','font-size':11,fill:'#63788c'},X==='year'?b.toFixed(0):b.toPrecision(3)))}
- chart.append(svg('line',{x1:x0,y1:y1,x2:x1,y2:y1,stroke:'#9bb0c2'}));chart.append(svg('line',{x1:x0,y1:y0,x2:x0,y2:y1,stroke:'#9bb0c2'}));let xLabel=SCHEMA[current].x.find(([k])=>k===X)?.[1]||X;let yLabel=SCHEMA[current].y.find(([k])=>k===Y)?.[1]||Y;chart.append(svg('text',{x:(x0+x1)/2,y:375,'text-anchor':'middle',fill:'#395873','font-size':13},xLabel));chart.append(svg('text',{transform:'translate(19 169) rotate(-90)','text-anchor':'middle',fill:'#395873','font-size':13},yLabel));
- pts.forEach(p=>{let cx=px(p.x),cy=py(p.y),lower=(Y==='bandwidth_ghz'&&['>','>='].includes(p.bandwidth_qualifier)),upper=(Y==='tdecq_db'&&['<','<='].includes(p.tdecq_qualifier)),clr=p.modulation==='NRZ'?'#e0a04a':'#2273b8';let s=lower?svg('path',{d:`M${cx} ${cy-8}L${cx+8} ${cy+7}L${cx-8} ${cy+7}Z`,fill:clr,stroke:'#fff','stroke-width':2}):upper?svg('path',{d:`M${cx} ${cy+8}L${cx+8} ${cy-7}L${cx-8} ${cy-7}Z`,fill:clr,stroke:'#fff','stroke-width':2}):svg('circle',{cx,cy,r:7.5,fill:clr,stroke:'#fff','stroke-width':2});s.style.cursor='pointer';s.append(svg('title',{},`${p.id}\n${p.title}\n${xLabel}: ${p.x}\n${yLabel}: ${upper?'<':lower?'>':''}${p.y}\nScope: ${p.energy_scope||p.power_scope||'not specified'}\nSource: ${p.evidence_level}\nClick for paper`));s.addEventListener('click',()=>window.open(p.source_url,'_blank','noopener,noreferrer'));chart.append(s);});}
-function table(rows){let b=$('tbody');b.textContent='';for(const r of rows){let tr=document.createElement('tr');for(const [key] of SCHEMA[current].columns){let td=document.createElement('td');if(key==='paper'){td.className='paper';let a=document.createElement('a');a.href=r.source_url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=r.title;td.append(a);let sub=document.createElement('small');sub.textContent=r.doi;td.append(sub);}else if(key==='review_status'){let tag=document.createElement('span');tag.className='status';tag.textContent=r.review_status;td.append(tag);}else{td.textContent=fmt(r[key],key,r);}tr.append(td)}b.append(tr);}}
-function update(){let rows=filtered();table(rows);plot(rows)}
-function exportCSV(){const rows=filtered();if(!rows.length)return;let keys=Object.keys(DATA[current][0]),csv=q=>`"${String(q===undefined||q===null?'':q).replaceAll('"','""')}"`;let text=[keys.map(csv).join(','),...rows.map(r=>keys.map(k=>csv(r[k])).join(','))].join('\r\n');let url=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download=`optical_${current.toLowerCase()}_filtered.csv`;document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url)}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>refreshView(b.dataset.view)));['x','y','mod','scope','yearfilter'].forEach(id=>$(id).addEventListener('change',update));$('search').addEventListener('input',update);$('export').addEventListener('click',exportCSV);refreshView('RX');
-</script></body></html>'''
 
-def figures(data):
-    try:
-        import matplotlib
-        matplotlib.use('Agg')
-        import matplotlib.pyplot as plt
-    except ImportError:
-        print('matplotlib unavailable; only interactive HTML generated');return
+def _primary(sheet, rows):
+    by = {r["ID"]: r for r in rows}
+    skip = {"Year", "Node_nm", "Lanes", "Wavelength_nm"}
+
+    def score(r):
+        filled = sum(1 for k in S.NUMERIC[sheet] if k not in skip and num(r.get(k)) is not None)
+        return EVID_RANK.get(r.get("Evidence"), 0), filled, r.get("Venue") in S.JOURNALS
+
+    for r in rows:
+        r["Primary"], r["Duplicate_of"] = "Y", ""
+    for r in rows:
+        rivals = [by[t] for t in links(r) if t in by and by[t].get("Venue") != r.get("Venue")]
+        best = max(rivals, key=score, default=None)
+        if best is not None and score(best) > score(r):
+            r["Primary"], r["Duplicate_of"] = "N", best["ID"]
+
+
+# ----------------------------------------------------------------------------------------- CSV
+def write_csvs(data, screening):
+    DATA.mkdir(exist_ok=True)
+    for s, rows in data.items():
+        cols = S.columns(s) + DERIVED_COLS[s]
+        with (DATA / CSV_NAMES[s]).open("w", newline="", encoding="utf-8-sig") as f:
+            w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+    names = ["Venue", "Year", "Paper", "DOI", "Title", "Decision", "Category", "Reason", "Hits", "Source"]
+    with (DATA / "screening.csv").open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.DictWriter(f, fieldnames=names, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows(screening)
+    with (DATA / "field_dictionary.csv").open("w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(["Sheet", "Column", "Unit", "Definition", "Suggested values"])
+        for s in W.DATA_SHEETS:
+            for name, unit, desc, kind in S.SHEETS[s]:
+                w.writerow([s, name, unit, desc, ", ".join(kind) if isinstance(kind, list) else kind])
+            for name, unit, desc in S.DERIVED[s]:
+                w.writerow([s, name, unit, desc, "derived by build.py"])
+
+
+# --------------------------------------------------------------------------------------- plots
+def _plt():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import font_manager
+    have = {f.name for f in font_manager.fontManager.ttflist}
+    plt.rcParams.update({
+        "font.family": [f for f in ("Segoe UI", "Helvetica", "Arial", "DejaVu Sans") if f in have] or ["DejaVu Sans"],
+        "font.size": 9, "axes.edgecolor": AXIS, "axes.linewidth": 0.8, "axes.labelcolor": INK2,
+        "xtick.color": INK2, "ytick.color": INK2, "xtick.major.size": 0, "ytick.major.size": 0,
+        "xtick.minor.size": 0, "ytick.minor.size": 0, "axes.grid": True, "axes.grid.which": "major",
+        "grid.color": GRID, "grid.linewidth": 0.8, "axes.axisbelow": True, "legend.frameon": False,
+        "svg.fonttype": "none", "svg.hashsalt": "optical-survey", "figure.dpi": 100,
+    })
+    return plt
+
+
+def _fmt_axis(ax, which, log, is_year=False):
+    from matplotlib.ticker import FuncFormatter, LogLocator, MaxNLocator
+    axis = ax.xaxis if which == "x" else ax.yaxis
+    (ax.set_xscale if which == "x" else ax.set_yscale)("log" if log else "linear")
+    if log:
+        lo, hi = (ax.get_xlim() if which == "x" else ax.get_ylim())
+        subs = (1.0, 2.0, 5.0) if math.log10(hi / lo) < 3.5 else (1.0,)
+        axis.set_major_locator(LogLocator(base=10, subs=subs))
+        axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    elif is_year:
+        axis.set_major_locator(MaxNLocator(integer=True, nbins=8))
+
+
+VCLASS_MARK = {"ISSCC": "o", "JSSC": "s", "Other conference": "^", "Other journal": "D"}
+
+
+def venue_class(r):
+    v = r.get("Venue", "")
+    return v if v in ("ISSCC", "JSSC") else "Other journal" if v in S.JOURNALS else "Other conference"
+
+
+def is_slow(r):
+    """Visible-light and imaging links below 1 Gb/s would stretch every axis; the plots leave them out and say so."""
+    return (num(r.get("Rate_Gbps")) or 1) < 1
+
+
+def scatter(plt, sheet, rows, x, y, *, logx, logy, title, xlabel, ylabel, note, fname, shape=None):
+    """shape: None -> marker by venue class (ISSCC circle, JSSC square, other conference triangle,
+    other journal diamond); or (column, {value: marker, ...})."""
+    from matplotlib.lines import Line2D
+    pts = [r for r in rows if r["Primary"] == "Y" and num(r.get(x)) is not None and num(r.get(y)) is not None
+           and (not logx or r[x] > 0) and (not logy or r[y] > 0)]
+    slow = [r for r in pts if is_slow(r)]
+    pts = [r for r in pts if not is_slow(r)]
+    if not pts:
+        return None
+    if slow:
+        note += f"\n{len(slow)} design{'s' if len(slow) > 1 else ''} below 1 Gb/s not shown."
+    fig, ax = plt.subplots(figsize=(7.4, 4.5))
+    fig.subplots_adjust(left=0.09, right=0.72, top=0.86, bottom=0.19)
+    groups = GROUPS[sheet]
+    if shape is None:
+        shape_map, key = VCLASS_MARK, venue_class
+    else:
+        shape_map, key = shape[1], (lambda r, c=shape[0]: r.get(c) or "Not stated")
+    for gi, g in enumerate(groups):
+        for sv, mk in shape_map.items():
+            sel = [r for r in pts if r["Group"] == g and key(r) == sv]
+            if sel:
+                ax.scatter([r[x] for r in sel], [r[y] for r in sel], s=44, marker=mk, zorder=3,
+                           facecolors=LIGHT[gi], edgecolors="white", linewidths=1.0)
+    _fmt_axis(ax, "x", logx, is_year=(x == "Year"))
+    _fmt_axis(ax, "y", logy, is_year=(y == "Year"))
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    cnt = Counter(r["Group"] for r in pts)
+    h = [Line2D([], [], ls="", marker="o", ms=7, mfc=LIGHT[i], mec="white", label=f"{g}  ({cnt[g]})")
+         for i, g in enumerate(groups) if cnt[g]]
+    h.append(Line2D([], [], ls="", label=" "))
+    for sv, mk in shape_map.items():
+        if any(key(r) == sv for r in pts):
+            h.append(Line2D([], [], ls="", marker=mk, ms=6.5, mfc=INK2, mec="white", label=sv))
+    leg = ax.legend(handles=h, loc="upper left", bbox_to_anchor=(1.02, 1.0), fontsize=8.5, handletextpad=0.4,
+                    borderaxespad=0, labelcolor=INK)
+    leg.set_title(None)
+    fig.text(0.09, 0.95, title, fontsize=12, fontweight="semibold", color=INK, ha="left", va="top")
+    fig.text(0.09, 0.895, f"{len(pts)} designs, one point per chip (conference + journal versions counted once)",
+             fontsize=8.5, color=INK2, ha="left", va="top")
+    fig.text(0.09, 0.02, note, fontsize=7.8, color=INK2, ha="left", va="bottom", wrap=True)
     PLOTS.mkdir(exist_ok=True)
-    for section, y, slug, ylabel in [('RX','energy_pj_bit','rx_rate_vs_energy','RX energy (pJ/bit)'),('TX','energy_pj_bit','tx_rate_vs_energy','TX energy (pJ/bit)'),('TX','extinction_ratio_db','tx_rate_vs_er','Optical extinction ratio (dB)'),('TRX','total_energy_pj_bit','trx_rate_vs_energy','Complete TRX energy (pJ/bit)')]:
-        pts=[r for r in data[section] if r.get('per_lane_rate_gbps') is not None and r.get(y) is not None]
-        fig,ax=plt.subplots(figsize=(8.2,5.1));palette={'PAM4':'#2273b8','NRZ':'#e0a04a'}
-        for mod in ('PAM4','NRZ'):
-            group=[r for r in pts if r['modulation']==mod]
-            if group: ax.scatter([r['per_lane_rate_gbps'] for r in group],[r[y] for r in group],label=mod,s=78,color=palette[mod],alpha=.9)
-        for r in pts: ax.annotate(r['id'].replace('JSSC',''),(r['per_lane_rate_gbps'],r[y]),xytext=(7,5),textcoords='offset points',fontsize=7.5)
-        ax.set_xlabel('Data rate per lane (Gb/s)');ax.set_ylabel(ylabel);ax.grid(alpha=.2);ax.set_title(f'JSSC Optical {section} Survey · Curated sample')
-        if pts: ax.legend(loc='best')
-        fig.text(.1,.015,f'n={len(pts)} · Incomparable energy scopes may coexist. Example data only; not a controlled FoM comparison.',fontsize=8,color='#555555')
-        fig.tight_layout(rect=(0,.05,1,1));fig.savefig(PLOTS/f'{slug}.png',dpi=170);fig.savefig(PLOTS/f'{slug}.svg');plt.close(fig)
+    for ext, kw in (("png", {"dpi": 200}), ("svg", {})):
+        fig.savefig(PLOTS / f"{fname}.{ext}", facecolor="white", **kw)
+    plt.close(fig)
+    return fname
 
-def main():
-    errs=check()
-    if errs: raise SystemExit('Data validation failed:\n'+'\n'.join(errs))
-    data=read_all();DOCS.mkdir(exist_ok=True)
-    encoded=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
-    (DOCS/'index.html').write_text(HTML.replace('__DATA__',encoded),encoding='utf-8')
-    figures(data)
-    print('Built docs/index.html with:',', '.join(f'{k}={len(v)}' for k,v in data.items()))
-if __name__=='__main__':main()
+
+def trend_panels(plt, data, y, *, logy, title, ylabel, note, fname):
+    """Small multiples: one panel per sheet, y vs year, shared y axis."""
+    fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.9), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.78, bottom=0.2, wspace=0.08)
+    total = slow = 0
+    for ax, s in zip(axes, W.DATA_SHEETS):
+        pts = [r for r in data[s] if r["Primary"] == "Y" and num(r.get(y)) is not None and num(r.get("Year"))
+               and (not logy or r[y] > 0)]
+        slow += sum(map(is_slow, pts))
+        pts = [r for r in pts if not is_slow(r)]
+        total += len(pts)
+        for vc, mk in VCLASS_MARK.items():
+            sel = [r for r in pts if venue_class(r) == vc]
+            if sel:
+                ax.scatter([r["Year"] for r in sel], [r[y] for r in sel], s=34, marker=mk, zorder=3,
+                           facecolors=LIGHT[0], edgecolors="white", linewidths=0.9)
+        ax.set_title(f"{s}  ({len(pts)})", loc="left", fontsize=10, color=INK, fontweight="semibold")
+        _fmt_axis(ax, "x", False, is_year=True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    _fmt_axis(axes[0], "y", logy)
+    axes[0].set_ylabel(ylabel)
+    axes[1].set_xlabel("Year")
+    fig.text(0.08, 0.96, title, fontsize=12, fontweight="semibold", color=INK, ha="left", va="top")
+    fig.text(0.08, 0.895, f"{total} designs; circle = ISSCC, square = JSSC, triangle = other conference, "
+             "diamond = other journal",
+             fontsize=8.5, color=INK2, ha="left", va="top")
+    if slow:
+        note += f"\n{slow} designs below 1 Gb/s not shown."
+    fig.text(0.08, 0.02, note, fontsize=7.8, color=INK2, ha="left", va="bottom")
+    for ext, kw in (("png", {"dpi": 200}), ("svg", {})):
+        fig.savefig(PLOTS / f"{fname}.{ext}", facecolor="white", **kw)
+    plt.close(fig)
+    return fname
+
+
+def best_to_date(rows, y, *, best, n=3, min_rate=0):
+    """[(year, geometric mean of the n best IM/DD designs published up to that year)], one point per chip."""
+    pts = sorted((r["Year"], r[y]) for r in rows
+                 if r["Primary"] == "Y" and r.get("Link_type") in ("IM/DD", "IM/DD-WDM") and num(r.get(y))
+                 and num(r.get("Year")) and (not min_rate or (num(r.get("Rate_Gbps")) or 0) >= min_rate))
+    out = []
+    for year in range(int(pts[0][0]), int(pts[-1][0]) + 1) if pts else []:
+        top = sorted((v for yr, v in pts if yr <= year), reverse=best == "max")[:n]
+        if len(top) == n:
+            out.append((year, math.exp(sum(map(math.log, top)) / n)))
+    return out
+
+
+def trend_lines(plt, data, y, *, best, min_rate=0, title, sub, ylabel, note, fname):
+    """Murmann-style trend: the best three designs to date, averaged, one line per sheet."""
+    from matplotlib.ticker import FuncFormatter, LogLocator
+    fig, ax = plt.subplots(figsize=(7.4, 4.5))
+    fig.subplots_adjust(left=0.09, right=0.9, top=0.86, bottom=0.19)
+    ends = []
+    for s, col, mk in zip(W.DATA_SHEETS, LIGHT, "osD"):
+        line = best_to_date(data[s], y, best=best, min_rate=min_rate)
+        if line:
+            xs, ys = zip(*line)
+            ax.plot(xs, ys, color=col, lw=2, marker=mk, ms=6, mec="white", mew=0.9, zorder=3)
+            ends.append([ys[-1], xs[-1], s])
+    ax.set_yscale("log")
+    fig.canvas.draw()
+    last = None
+    for v, yr, s in sorted(ends):                       # labels at least 13 px apart (100 dpi canvas)
+        px = ax.transData.transform((yr, v))[1]
+        at = px if last is None else max(px, last + 13)
+        last = at
+        ax.annotate(f"{s} {v:.0f}" if v >= 10 else f"{s} {v:.2g}", (yr, v), xytext=(8, (at - px) * 0.72),
+                    textcoords="offset points", va="center", fontsize=9, color=INK)
+    ax.yaxis.set_major_locator(LogLocator(base=10, subs=(1, 2, 5)))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_minor_formatter(FuncFormatter(lambda v, _: ""))
+    _fmt_axis(ax, "x", False, is_year=True)
+    ax.set_xlabel("Year")
+    ax.set_ylabel(ylabel)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    fig.text(0.09, 0.95, title, fontsize=12, fontweight="semibold", color=INK, ha="left", va="top")
+    fig.text(0.09, 0.895, sub, fontsize=8.5, color=INK2, ha="left", va="top")
+    fig.text(0.09, 0.02, note, fontsize=7.8, color=INK2, ha="left", va="bottom")
+    for ext, kw in (("png", {"dpi": 200}), ("svg", {})):
+        fig.savefig(PLOTS / f"{fname}.{ext}", facecolor="white", **kw)
+    plt.close(fig)
+    return fname
+
+
+def make_plots(data):
+    plt = _plt()
+    PLOTS.mkdir(exist_ok=True)
+    for old in list(PLOTS.glob("*.png")) + list(PLOTS.glob("*.svg")):
+        old.unlink()
+    E_NOTE = "Energy as reported (else power / rate) for the blocks in Power_scope, which differ between papers."
+    TX, RX, TRX = data["TX"], data["RX"], data["TRX"]
+    out = [
+        scatter(plt, "TX", TX, "Rate_Gbps", "Energy_calc_pJb", logx=True, logy=True, fname="tx_energy_vs_rate",
+                title="Optical TX: energy per bit vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="TX energy (pJ/b)", note=E_NOTE),
+        scatter(plt, "TX", TX, "Rate_Gbps", "Swing_Vppd", logx=True, logy=False, fname="tx_swing_vs_rate",
+                title="Optical TX: output swing vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="Output swing (Vppd)", note="Differential peak-to-peak swing as reported; single-ended values noted in the Notes column."),
+        scatter(plt, "TX", TX, "Rate_Gbps", "ER_dB", logx=True, logy=False, fname="tx_er_vs_rate",
+                title="Optical TX: extinction ratio vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="Extinction ratio (dB)", note="Optical ER of the reported eye; modulator, laser and bias conditions differ between papers."),
+        scatter(plt, "RX", RX, "Rate_Gbps", "Energy_calc_pJb", logx=True, logy=True, fname="rx_energy_vs_rate",
+                title="Optical RX: energy per bit vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="RX energy (pJ/b)", note=E_NOTE),
+        scatter(plt, "RX", RX, "Rate_Gbps", "Sens_dBm", logx=True, logy=False, fname="rx_sensitivity_vs_rate",
+                shape=("Sens_type", {"OMA": "o", "Avg": "D", "Not stated": "X"}),
+                title="Optical RX: sensitivity vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="Sensitivity (dBm)", note="Sensitivity at each paper's BER target (1e-12 ... 2.4e-4, see Sens_BER); OMA and average power are not interchangeable."),
+        scatter(plt, "RX", [r for r in RX if r.get("RX_scope") in ("TIA", "AFE")], "BW_GHz", "IRN_uArms",
+                logx=True, logy=True, fname="rx_irn_vs_bw",
+                title="TIA / AFE: input-referred noise vs. bandwidth", xlabel="Bandwidth (GHz)",
+                ylabel="Integrated IRN (µArms)", note="Input-referred noise current integrated over the reported bandwidth; PD capacitance differs (Cpd_fF)."),
+        scatter(plt, "RX", RX, "Rate_Gbps", "FoM_TIA", logx=True, logy=True, fname="rx_tia_fom_vs_rate",
+                title="TIA / AFE: gain-bandwidth per power vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="Zt × BW / P (Ω·GHz/mW)", note="FoM_TIA = 10^(Zt/20) x BW / Power; computed only where all three are reported for a TIA or AFE."),
+        scatter(plt, "TRX", TRX, "Rate_Gbps", "Energy_calc_pJb", logx=True, logy=True, fname="trx_energy_vs_rate",
+                title="Optical links / TRX: energy per bit vs. lane rate", xlabel="Lane rate (Gb/s)",
+                ylabel="Link energy (pJ/b)", note=E_NOTE),
+        scatter(plt, "TRX", TRX, "Year", "Agg_Gbps", logx=False, logy=True, fname="trx_throughput_vs_year",
+                title="Optical links / TRX: aggregate throughput vs. year", xlabel="Year",
+                ylabel="Aggregate throughput (Gb/s)", note="All lanes / wavelengths of the chip or link."),
+        trend_panels(plt, data, "Energy_calc_pJb", logy=True, fname="energy_vs_year",
+                     title="Energy per bit vs. year", ylabel="Energy (pJ/b)", note=E_NOTE),
+        trend_panels(plt, data, "Rate_Gbps", logy=True, fname="lane_rate_vs_year",
+                     title="Lane rate vs. year", ylabel="Lane rate (Gb/s)",
+                     note="Coherent rows: raw rate per I/Q tributary (TIA, driver) or per wavelength (TRX)."),
+        trend_lines(plt, data, "Rate_Gbps", best="max", fname="lane_rate_trend",
+                    title="Lane rate trend", ylabel="Lane rate (Gb/s)",
+                    sub="Geometric mean of the three fastest IM/DD designs to date, one per chip",
+                    note="Coherent designs are left out because their rates are given per tributary or per wavelength."),
+        trend_lines(plt, data, "Energy_calc_pJb", best="min", min_rate=25, fname="energy_trend",
+                    title="Energy trend at 25 Gb/s per lane and above", ylabel="Energy (pJ/b)",
+                    sub="Geometric mean of the three lowest-energy IM/DD designs to date, one per chip",
+                    note="Energy as reported for the blocks in Power_scope, which differ between papers."),
+    ]
+    return [o for o in out if o]
+
+
+# ----------------------------------------------------------------------------------- dashboard
+AXES = {  # key, label, default log
+    "_common": [("Year", "Year", False), ("Rate_Gbps", "Lane rate (Gb/s)", True),
+                ("Energy_calc_pJb", "Energy (pJ/b)", True), ("Power_mW", "Power (mW)", True),
+                ("Node_nm", "Process node (nm)", True), ("Area_mm2", "Area (mm²)", True),
+                ("Baud_GBd", "Symbol rate (GBd)", True)],
+    "TX": [("Swing_Vppd", "Output swing (Vppd)", False), ("BW_GHz", "Bandwidth (GHz)", True),
+           ("ER_dB", "Extinction ratio (dB)", False), ("OMA_dBm", "OMA (dBm)", False),
+           ("TDECQ_dB", "TDECQ (dB)", False), ("EO_BW_GHz", "E/O bandwidth (GHz)", True),
+           ("Gain_dB", "Gain (dB)", False), ("THD_pct", "THD (%)", True), ("Pout_dBm", "Optical output (dBm)", False),
+           ("Jitter_rms_ps", "RMS jitter (ps)", True), ("Imod_mApp", "Modulation current (mApp)", True)],
+    "RX": [("Sens_dBm", "Sensitivity (dBm)", False), ("BW_GHz", "Bandwidth (GHz)", True),
+           ("Zt_dBOhm", "Transimpedance (dBΩ)", False), ("IRN_uArms", "IRN (µArms)", True),
+           ("IRN_pA_rtHz", "IRN density (pA/√Hz)", True), ("Cpd_fF", "PD capacitance (fF)", True),
+           ("FoM_TIA", "Zt × BW / P (Ω·GHz/mW)", True), ("OE_BW_GHz", "O/E bandwidth (GHz)", True),
+           ("Overload_dBm", "Overload (dBm)", False), ("Imax_mApp", "Max. input current (mApp)", True),
+           ("DR_dB", "Dynamic range (dB)", False), ("THD_pct", "THD (%)", True), ("GDV_ps", "Group-delay variation (ps)", True),
+           ("Jitter_rms_ps", "RMS jitter (ps)", True), ("Gain_range_dB", "Gain range (dB)", False)],
+    "TRX": [("Agg_Gbps", "Aggregate throughput (Gb/s)", True), ("Sens_dBm", "Sensitivity (dBm)", False),
+            ("TX_pJb", "TX energy (pJ/b)", True), ("RX_pJb", "RX energy (pJ/b)", True),
+            ("Lanes", "Lanes", True), ("WDM_ch", "Wavelengths per fiber", False),
+            ("Shoreline_Gbps_mm", "Shoreline density (Gb/s/mm)", True), ("Areal_Gbps_mm2", "Areal density (Gb/s/mm²)", True),
+            ("Tuning_pJb", "Tuning energy (pJ/b)", True), ("Laser_dBm", "Laser power per wavelength (dBm)", False),
+            ("Link_margin_dB", "Link margin (dB)", False), ("Ch_loss_dB", "Channel loss (dB)", False),
+            ("TX_Swing_Vppd", "TX driver swing (Vppd)", False), ("TX_BW_GHz", "TX bandwidth (GHz)", True),
+            ("RX_Zt_dBOhm", "RX transimpedance (dBΩ)", False), ("RX_BW_GHz", "RX bandwidth (GHz)", True),
+            ("RX_IRN_uArms", "RX IRN (µArms)", True), ("RX_IRN_pA_rtHz", "RX IRN density (pA/√Hz)", True),
+            ("RX_Cpd_fF", "RX PD capacitance (fF)", True)],
+}
+TABLE = {
+    "TX": ["Year", "Venue", "ID", "Title", "Group", "TX_scope", "Modulation", "Rate_Gbps", "Energy_calc_pJb",
+           "Swing_Vppd", "ER_dB", "Power_scope"],
+    "RX": ["Year", "Venue", "ID", "Title", "Group", "PD", "Modulation", "Rate_Gbps", "Energy_calc_pJb",
+           "Zt_dBOhm", "BW_GHz", "IRN_uArms", "Sens_dBm", "Sens_type"],
+    "TRX": ["Year", "Venue", "ID", "Title", "Platform", "Modulation", "Rate_Gbps", "Lanes", "Agg_Gbps",
+            "Energy_calc_pJb", "Sens_dBm", "Laser_incl", "Power_scope"],
+    "ALL": ["Year", "Venue", "ID", "Type", "Title", "Group", "Link_type", "Modulation", "Rate_Gbps", "Energy_calc_pJb",
+            "Power_scope"],
+}
+
+
+def make_dashboard(data, screening, plots, n_warn):
+    DOCS.mkdir(exist_ok=True)
+    units = {c[0]: c[1] for s in W.DATA_SHEETS for c in S.SHEETS[s]}
+    units.update({"Energy_calc_pJb": "pJ/b", "FoM_TIA": "Ohm*GHz/mW"})
+    cols = {s: S.columns(s) + DERIVED_COLS[s] for s in W.DATA_SHEETS}
+    payload = {
+        "rows": {s: [{k: r.get(k, "") for k in cols[s] if r.get(k, "") != ""} for r in data[s]] for s in W.DATA_SHEETS},
+        "axes": {s: AXES["_common"] + AXES[s] for s in W.DATA_SHEETS},
+        "table": TABLE, "cols": cols, "units": units, "groups": GROUPS, "names": SHEET_NAME,
+        "light": LIGHT, "dark": DARK, "venues": S.VENUES, "journals": sorted(S.JOURNALS),
+        "meta": {"built": dt.date.today().isoformat(),
+                 "screen": dict(Counter(r.get("Decision") for r in screening)),
+                 "warnings": n_warn, "plots": plots},
+    }
+    blob = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    # Inline the sources (HTML, CSS, the main script and the design-space script) so the dashboard also works from disk.
+    source = Path(__file__).resolve().parent
+    html = (source / "dashboard.html").read_text(encoding="utf-8")
+    js = "\n".join((source / f).read_text(encoding="utf-8") for f in ("dashboard.js", "dashboard_space.js"))
+    html = html.replace("__CSS__", (source / "dashboard.css").read_text(encoding="utf-8")).replace("__JS__", js + "\nstart();")
+    (DOCS / "index.html").write_text(html.replace("__PAYLOAD__", blob), encoding="utf-8")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--no-plots", action="store_true")
+    ap.add_argument("--force", action="store_true")
+    a = ap.parse_args(argv)
+    data = {s: W.read_sheet(s) for s in W.DATA_SHEETS}
+    screening = W.read_sheet("Screening")
+    err, warn = V.check(data)
+    for e in err:
+        print("ERROR  ", e)
+    print(f"validate: {len(err)} errors, {len(warn)} warnings (python scripts/validate.py lists them)")
+    if err and not a.force:
+        sys.exit("Fix the errors (or use --force); nothing was written.")
+    derive(data)
+    write_csvs(data, screening)
+    plots = sorted(f.stem for f in PLOTS.glob("*.png")) if a.no_plots else make_plots(data)
+    make_dashboard(data, screening, plots, len(warn))
+    for s in W.DATA_SHEETS:
+        n = len(data[s])
+        p = sum(r["Primary"] == "Y" for r in data[s])
+        print(f"{s:3s}: {n} rows ({p} distinct chips) -> data/{CSV_NAMES[s]}")
+    print(f"plots: {len(plots)} figures -> plots/ (png + svg)" + (" [kept, not redrawn]" if a.no_plots else ""))
+    print("dashboard -> docs/index.html")
+
+
+if __name__ == "__main__":
+    main()

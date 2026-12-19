@@ -1,0 +1,9 @@
+Venue,Year,DOI,Title,Decision,Category,Reason,Hits
+OFC,2023,10.1364/OFC.2023.M4E.1,A 0.4 pJ/bit NRZ Voltage Mode VCSEL Driver for up to 224 Gbit/s SWDM Links,include,TX,full text (local PDF),VCSEL driver
+OFC,2025,10.1364/OFC.2025.M2G.1,Multi-rate PAM4 Silicon Photonic Based Receiver Assembly with -10dBm iFEC Sensitivity at 226Gb/s/lambda and 125mW/Ch CMOS TIA,include,RX,full text (local PDF),TIA/receiver
+OFC,2026,10.1364/OFC.2026.M4B.5,Highly-Integrated 16-channel Silicon-Photonics Optical Engine Enabling PAM6 Transmission with BER < 1E-9,include,TRX,full text (local PDF),optical engine
+OFC,2026,10.1364/OFC.2026.Th4A.7,1.6T (8x200Gb/s) 2xFR4 Silicon Photonic IMDD Transceiver with Monolithically Integrated Ultra-Low Crosstalk and Wideband Multiplexer,related,,photonic MUX in a module with a commercial DSP; no circuit or power figures,transceiver module
+OFC,2025,10.1364/OFC.2025.Th4B.1,Net 3.2 Tbps 225 Gbaud PAM4 O-Band IM/DD 2 km Transmission Using FR8 and DR8 with a CMOS 3 nm SerDes and TFLN Modulators,related,,transmission experiment with a commercial SerDes and TFLN modulators,system experiment
+OFC,2026,10.1364/OFC.2026.W2A.45,High-Speed Turbo Equalization for 224 Gb/s PAM4 IM/DD Systems with Standardized FEC,related,,DSP algorithm study,DSP
+OFC,2026,10.1364/OFC.2026.W2A.43,Linear Pluggable Optics Module Adaptation for a 102.4 Tbps Switch with Insertion Loss Exceeding 39 dB,related,,system-level LPO adaptation study,LPO system
+MWTL,2026,10.1109/LMWT.2026.3733856,A 224 Gbps PAM-4 TIA With 55.1-GHz Bandwidth and 74.6-dB Transimpedance in 28-nm CMOS,include,RX,full text (local PDF),TIA

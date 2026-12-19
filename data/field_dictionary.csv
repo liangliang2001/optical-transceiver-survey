@@ -1,79 +1,178 @@
-section,field,unit,definition,comparable_if
-RX,id,,Stable human-readable row ID,Unique implementation; use DOI + variant if multiple chips
-RX,year,year,JSSC volume/issue year,May differ from DOI publication year
-RX,venue,,Publication venue,Initially JSSC
-RX,doi,,Digital Object Identifier,Normalize without https://doi.org/
-RX,title,,Official paper title,
-RX,authors,,Paper authors,
-RX,receiver_type,,Optical RX vs. TRX/AFE,Avoid mixing transmitter and receiver metrics
-RX,modulation,,NRZ or PAM4 etc.,Never compare BER directly across modulation
-RX,architecture,,Receiver/TIA topology,Detailed description
-RX,technology,,"CMOS, SiGe BiCMOS, etc.",
-RX,process_nm,nm,Technology node,
-RX,lanes,number,Number of physical lanes,
-RX,per_lane_rate_gbps,Gb/s,Raw rate per lane,NOT aggregate 4x rate
-RX,bandwidth_ghz,GHz,"Analog or OE 3-dB BW, definition in notes",
-RX,bandwidth_qualifier,,"=, >, >= or <",Preserve lower bound; don't assume exact
-RX,transimpedance_db_ohm,dBΩ,Measured transimpedance gain,Specify conditions in notes
-RX,gain_range_db,dB,Reported gain control range,
-RX,irn_ua_rms,μA rms,Input referred integrated noise,Must clarify measurement BW if possible
-RX,irn_pa_sqrt_hz,pA/√Hz,Input noise density,
-RX,sensitivity_dbm,dBm,Measured optical sensitivity,Use only if authors report in dBm
-RX,sensitivity_ber,,Bit-error-rate threshold at sensitivity; leave blank for SER-based measurements,e.g. 2.4e-4; compare within same threshold
-RX,sensitivity_type,,"Definition: OMA, average power, ...",Required for fair cross-paper comparisons
-RX,min_ber,,Minimum measured BER,Blank if unreported
-RX,wide_low_ber_range_db,dB OMA,Low-BER optical input range,Record BER threshold in notes
-RX,power_mw,mW,Measured power of specified block,Distinguish AFE vs RX vs TRX
-RX,power_scope,,Scope for power figure,
-RX,energy_pj_bit,pJ/bit,Reported energy efficiency for specified scope,Do not substitute TRX for RX
-RX,energy_scope,,Scope for energy efficiency,
-RX,equalization,,Analog & DSP chain,"CTLE, FFE, DFE, MLSE, ..."
-RX,pd_integration,,Photodiode packaging/type,"SiPh, wire-bonded PD, VCSEL, ..."
-RX,novelty,,Architecture/measurement contribution,Qualitative summary
-RX,source_url,URL,Public publisher/DOI link,
-RX,evidence_level,,Abstract / paper / figure evidence,
-RX,review_status,,Metadata only / Abstract checked / Full text verified,
-RX,notes,,"Crucial caveats, BER test settings, lower bounds",
-TX,driver_architecture,,TX driver topology,
-TX,modulator_type,,"MZM, MRM, EAM, VCSEL, etc.",
-TX,integration,,Wire-bonded / flip-chip / co-packaged,
-TX,driver_swing_vpp,Vpp,Electrical driver peak-to-peak output swing (not optical OMA),
-TX,swing_type,,Single-ended / differential interpretation,
-TX,optical_oma_dbm,dBm,Optical modulation amplitude in dBm; NOT driver swing,Compare at same power/measurement scope and modulation conditions
-TX,extinction_ratio_db,dB,Optical extinction ratio in dB,
-TX,tdecq_db,dB,Measured TDECQ (modulation-specific; qualification required),Compare at same power/measurement scope and modulation conditions
-TX,tdecq_qualifier,,"<, >, = when a TDECQ bound is reported",Compare at same power/measurement scope and modulation conditions
-TX,rlm_jitter_level,,PAM4 RLM (if available),
-TX,jitter_ps_rms,ps RMS,RMS jitter; record electrical/optical scope in notes,
-TX,energy_scope,,"Specify TX driver, TX electronics or complete optical TX; laser included?",Compare at same power/measurement scope and modulation conditions
-TX,power_scope,,TX blocks included in power,Compare at same power/measurement scope and modulation conditions
-TX,thermal_control,,MRM thermal locking or equivalent,
-TX,novelty,,Core TX architecture/measurement novelty,
-TRX,id,,TRX dataset: id,
-TRX,year,,TRX dataset: year,
-TRX,venue,,TRX dataset: venue,
-TRX,doi,,TRX dataset: doi,
-TRX,title,,TRX dataset: title,
-TRX,authors,,TRX dataset: authors,
-TRX,modulation,,TRX dataset: modulation,
-TRX,technology,,TRX dataset: technology,
-TRX,process_nm,,TRX dataset: process nm,
-TRX,lanes,,TRX dataset: lanes,
-TRX,per_lane_rate_gbps,Gb/s,Demonstrated complete optical TRX per-lane speed,
-TRX,tx_max_lane_rate_gbps,Gb/s,Demonstrated TX-only speed may differ from full TRX rate,
-TRX,rx_max_lane_rate_gbps,Gb/s,Demonstrated RX-only speed; do not infer,
-TRX,optical_platform,,TRX dataset: optical platform,
-TRX,tx_modulator,,TRX dataset: tx modulator,
-TRX,tx_driver,,TRX dataset: tx driver,
-TRX,rx_architecture,,TRX dataset: rx architecture,
-TRX,total_energy_pj_bit,pJ/bit,Complete TX+RX energy; never substitute TX-only/RX-only,Compare at same power/measurement scope and modulation conditions
-TRX,total_power_mw,,TRX dataset: total power mw,Compare at same power/measurement scope and modulation conditions
-TRX,power_scope,,Required complete TRX measurement scope,Compare at same power/measurement scope and modulation conditions
-TRX,optical_ber,,Measured full optical link BER (only when source gives it),Compare at same power/measurement scope and modulation conditions
-TRX,ber_test_pattern,,TRX dataset: ber test pattern,Compare at same power/measurement scope and modulation conditions
-TRX,link_loss_db,,Explicit measured link loss in dB (not assumed),
-TRX,notes,,TRX dataset: notes,
-TRX,source_url,,TRX dataset: source url,
-TRX,evidence_level,,TRX dataset: evidence level,
-TRX,review_status,,TRX dataset: review status,
-RX,sensitivity_ser,,Symbol-error-rate threshold at sensitivity; separate from BER,Use the same error metric and threshold; never convert SER to BER without explicit evidence
+﻿Sheet,Column,Unit,Definition,Suggested values
+TX,ID,,"Stable row ID: ISSCC<year>_<paper>, or <VENUE><year>_<FirstAuthor> for every other venue (e.g. RFIC or IEDM). Use -b, -c or 2, 3 for additional points.",txt
+TX,Venue,,Publication venue as listed in the conference or journal record,"ISSCC, JSSC, VLSI, CICC, ESSCIRC, A-SSCC, SSCL, OJSSCS, TCAS-I, TCAS-II, JLT, TMTT, MWTL, OFC, ECOC, PTL, BCICTS, RFIC, IEDM"
+TX,Year,,Conference year / journal issue year,num
+TX,Paper,,ISSCC paper number (e.g. 18.2); blank for other venues,txt
+TX,DOI,,DOI without https://doi.org/,txt
+TX,Title,,Paper title,txt
+TX,Authors,,First author et al.,txt
+TX,Affiliation,,First affiliation,txt
+TX,Same_chip,,"ID(s) of companion papers on the same chip (conference / journal versions), separated by ;",txt
+TX,Link_type,,"IM/DD, IM/DD-WDM, Coherent, Burst-mode, FSO/VLC","IM/DD, IM/DD-WDM, Coherent, Burst-mode, FSO/VLC"
+TX,Technology,,Process family of the electronics,"CMOS, FinFET, SOI CMOS, FD-SOI, SiGe BiCMOS, SiGe HBT, InP, GaN, GaAs"
+TX,Node_nm,nm,Electronics process node,num
+TX,Supply_V,V,"Supply voltage(s), e.g. 1.0/1.8",txt
+TX,Integration,,How electronics and optics are assembled for the measurement,"Monolithic EPIC, 3D EIC/PIC, 2.5D, Flip-chip, Wire-bond, Co-packaged, Electrical test, Monolithic PD"
+TX,Wavelength_nm,nm,"Optical wavelength (850, 1310, 1550 ...)",num
+TX,Modulation,,"NRZ, PAM4, PAM8, Duobinary, QPSK, 16QAM, OOK ...",txt
+TX,Lanes,,Number of lanes / wavelengths on the chip,num
+TX,Rate_Gbps,Gb/s,Per-lane data rate of the reported operating point,num
+TX,Baud_GBd,GBd,Symbol rate of the reported operating point (= Rate for NRZ),num
+TX,TX_scope,,Driver | TX (driver+SER/FFE/clocking) | Optical TX (EIC+PIC) | DAC+Driver,"Driver, TX, Optical TX, DAC+Driver"
+TX,Device,,Optical device driven,"VCSEL, DML, EML/EAM, MZM, Segmented MZM, MRM, IQ-MZM, LED, Laser diode"
+TX,Driver_type,,Linear / limiting / DAC-based / segmented / distributed / pre-emphasis,txt
+TX,Load,,"Load the driver is specified into (e.g. 50 Ohm SE, 100 Ohm diff, MRM ~fF, VCSEL)",txt
+TX,Swing_Vppd,Vppd,"Electrical output swing, differential peak-to-peak (note if single-ended)",num
+TX,Gain_dB,dB,Small-signal gain (linear drivers),num
+TX,Gain_range_dB,dB,Gain / swing control range,num
+TX,THD_pct,%,Total harmonic distortion at the stated swing (condition in Notes),num
+TX,BW_GHz,GHz,Electrical 3-dB bandwidth of the driver / TX,num
+TX,EO_BW_GHz,GHz,Electro-optical 3-dB bandwidth with the optical device,num
+TX,ER_dB,dB,Optical extinction ratio,num
+TX,OMA_dBm,dBm,Optical modulation amplitude,num
+TX,Pout_dBm,dBm,Average optical output power,num
+TX,TDECQ_dB,dB,TDECQ (PAM4),num
+TX,RLM,,Ratio of level mismatch (PAM4),num
+TX,Imod_mApp,mApp,Laser / VCSEL modulation current,num
+TX,Ibias_mA,mA,Laser / VCSEL bias current,num
+TX,Jitter_rms_ps,ps,"Output RMS jitter (electrical or optical, in Notes)",num
+TX,Jitter_pp_ps,ps,Output peak-to-peak (or total) jitter,num
+TX,Equalization,,"FFE taps, pre-emphasis, nonlinear EQ ...",txt
+TX,Power_mW,mW,Power per lane for the blocks in Power_scope,num
+TX,Energy_pJb,pJ/b,"Energy per bit per lane, as reported (or Power/Rate)",num
+TX,Power_scope,,What Power/Energy includes,txt
+TX,Laser_incl,,Laser / light-source power included in Energy?,"Y, N, NA"
+TX,Tuning_incl,,Thermal tuning / wavelength locking power included?,"Y, N, NA"
+TX,Area_mm2,mm2,Active area per lane,num
+TX,BER,,BER criterion / measured BER of the reported point,txt
+TX,Table_checked,,"Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none",txt
+TX,Source,,PaperDB file + pages (or URL) the numbers were read from,txt
+TX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
+TX,Notes,,"Conditions, bounds, caveats",txt
+TX,Group,,Colour group of the plots (VCSEL / Microring / MZM-EAM / other device),derived by build.py
+TX,Energy_calc_pJb,pJ/b,"Energy_pJb, else Power_mW / Rate_Gbps",derived by build.py
+TX,Energy_basis,,reported or Power/Rate,derived by build.py
+TX,Primary,,Y = row represents its chip; N = another version (Same_chip) of a chip represented by another row,derived by build.py
+TX,Duplicate_of,,For Primary = N: the ID that represents the chip,derived by build.py
+RX,ID,,"Stable row ID: ISSCC<year>_<paper>, or <VENUE><year>_<FirstAuthor> for every other venue (e.g. RFIC or IEDM). Use -b, -c or 2, 3 for additional points.",txt
+RX,Venue,,Publication venue as listed in the conference or journal record,"ISSCC, JSSC, VLSI, CICC, ESSCIRC, A-SSCC, SSCL, OJSSCS, TCAS-I, TCAS-II, JLT, TMTT, MWTL, OFC, ECOC, PTL, BCICTS, RFIC, IEDM"
+RX,Year,,Conference year / journal issue year,num
+RX,Paper,,ISSCC paper number (e.g. 18.2); blank for other venues,txt
+RX,DOI,,DOI without https://doi.org/,txt
+RX,Title,,Paper title,txt
+RX,Authors,,First author et al.,txt
+RX,Affiliation,,First affiliation,txt
+RX,Same_chip,,"ID(s) of companion papers on the same chip (conference / journal versions), separated by ;",txt
+RX,Link_type,,"IM/DD, IM/DD-WDM, Coherent, Burst-mode, FSO/VLC","IM/DD, IM/DD-WDM, Coherent, Burst-mode, FSO/VLC"
+RX,Technology,,Process family of the electronics,"CMOS, FinFET, SOI CMOS, FD-SOI, SiGe BiCMOS, SiGe HBT, InP, GaN, GaAs"
+RX,Node_nm,nm,Electronics process node,num
+RX,Supply_V,V,"Supply voltage(s), e.g. 1.0/1.8",txt
+RX,Integration,,How electronics and optics are assembled for the measurement,"Monolithic EPIC, 3D EIC/PIC, 2.5D, Flip-chip, Wire-bond, Co-packaged, Electrical test, Monolithic PD"
+RX,Wavelength_nm,nm,"Optical wavelength (850, 1310, 1550 ...)",num
+RX,Modulation,,"NRZ, PAM4, PAM8, Duobinary, QPSK, 16QAM, OOK ...",txt
+RX,Lanes,,Number of lanes / wavelengths on the chip,num
+RX,Rate_Gbps,Gb/s,Per-lane data rate of the reported operating point,num
+RX,Baud_GBd,GBd,Symbol rate of the reported operating point (= Rate for NRZ),num
+RX,RX_scope,,TIA | AFE (TIA+LA/CTLE) | RX (AFE+CDR/DFE/DEMUX) | RX+ADC/DSP | Coherent AFE,"TIA, AFE, RX, RX+ADC/DSP, Coherent AFE"
+RX,TIA_type,,"TIA topology and input (shunt-feedback, RGC, CG, inverter, TW/distributed, integrating; SE/diff)",txt
+RX,PD,,Photodetector used in the measurement,"External PIN, Ge PD, SiGe PD, Si PD, APD, SPAD, MSM, Schottky PD, Electrical test"
+RX,Cpd_fF,fF,PD (input) capacitance,num
+RX,Resp_AW,A/W,PD responsivity used for the optical numbers,num
+RX,Zt_dBOhm,dBOhm,Transimpedance gain (maximum),num
+RX,Gain_range_dB,dB,Transimpedance / gain control range,num
+RX,BW_GHz,GHz,Electrical 3-dB bandwidth (with PD capacitance or its model),num
+RX,OE_BW_GHz,GHz,Optical-to-electrical 3-dB bandwidth with the photodiode,num
+RX,IRN_uArms,uArms,Integrated input-referred noise current,num
+RX,IRN_pA_rtHz,pA/rtHz,Average input-referred noise current density,num
+RX,Sens_dBm,dBm,Optical sensitivity,num
+RX,Sens_type,,OMA or average power; Not stated = the paper does not say,"OMA, Avg, Not stated"
+RX,Sens_BER,,"Error-rate criterion of Sens_dBm (e.g. 1e-12, 2.4e-4)",txt
+RX,Overload_dBm,dBm,Optical overload (maximum input power),num
+RX,Imax_mApp,mApp,"Maximum input current (overload or linear range, in Notes)",num
+RX,DR_dB,dB,Dynamic range,num
+RX,THD_pct,%,Total harmonic distortion at the stated input / output (condition in Notes),num
+RX,GDV_ps,ps,Group-delay variation (+/- value) over the bandwidth,num
+RX,Vout_mVppd,mVppd,"Output swing, differential peak-to-peak",num
+RX,Jitter_rms_ps,ps,Output RMS jitter,num
+RX,Jitter_pp_ps,ps,Output peak-to-peak (or total) jitter,num
+RX,Equalization,,CTLE / FFE / DFE / IIR ...,txt
+RX,Power_mW,mW,Power per lane for the blocks in Power_scope,num
+RX,Energy_pJb,pJ/b,"Energy per bit per lane, as reported (or Power/Rate)",num
+RX,Power_scope,,What Power/Energy includes,txt
+RX,Area_mm2,mm2,Active area per lane,num
+RX,BER,,BER criterion / measured BER,txt
+RX,Table_checked,,"Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none",txt
+RX,Source,,PaperDB file + pages (or URL) the numbers were read from,txt
+RX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
+RX,Notes,,"Conditions, bounds, caveats",txt
+RX,Group,,Colour group of the plots (TIA-AFE / full RX / coherent / scope not stated),derived by build.py
+RX,Energy_calc_pJb,pJ/b,"Energy_pJb, else Power_mW / Rate_Gbps",derived by build.py
+RX,Energy_basis,,reported or Power/Rate,derived by build.py
+RX,FoM_TIA,Ohm*GHz/mW,10^(Zt_dBOhm/20) * BW_GHz / Power_mW (TIA/AFE scope only),derived by build.py
+RX,Primary,,Y = row represents its chip; N = another version (Same_chip) of a chip represented by another row,derived by build.py
+RX,Duplicate_of,,For Primary = N: the ID that represents the chip,derived by build.py
+TRX,ID,,"Stable row ID: ISSCC<year>_<paper>, or <VENUE><year>_<FirstAuthor> for every other venue (e.g. RFIC or IEDM). Use -b, -c or 2, 3 for additional points.",txt
+TRX,Venue,,Publication venue as listed in the conference or journal record,"ISSCC, JSSC, VLSI, CICC, ESSCIRC, A-SSCC, SSCL, OJSSCS, TCAS-I, TCAS-II, JLT, TMTT, MWTL, OFC, ECOC, PTL, BCICTS, RFIC, IEDM"
+TRX,Year,,Conference year / journal issue year,num
+TRX,Paper,,ISSCC paper number (e.g. 18.2); blank for other venues,txt
+TRX,DOI,,DOI without https://doi.org/,txt
+TRX,Title,,Paper title,txt
+TRX,Authors,,First author et al.,txt
+TRX,Affiliation,,First affiliation,txt
+TRX,Same_chip,,"ID(s) of companion papers on the same chip (conference / journal versions), separated by ;",txt
+TRX,Link_type,,"IM/DD, IM/DD-WDM, Coherent, Burst-mode, FSO/VLC","IM/DD, IM/DD-WDM, Coherent, Burst-mode, FSO/VLC"
+TRX,Technology,,Process family of the electronics,"CMOS, FinFET, SOI CMOS, FD-SOI, SiGe BiCMOS, SiGe HBT, InP, GaN, GaAs"
+TRX,Node_nm,nm,Electronics process node,num
+TRX,Supply_V,V,"Supply voltage(s), e.g. 1.0/1.8",txt
+TRX,Integration,,How electronics and optics are assembled for the measurement,"Monolithic EPIC, 3D EIC/PIC, 2.5D, Flip-chip, Wire-bond, Co-packaged, Electrical test, Monolithic PD"
+TRX,Wavelength_nm,nm,"Optical wavelength (850, 1310, 1550 ...)",num
+TRX,Modulation,,"NRZ, PAM4, PAM8, Duobinary, QPSK, 16QAM, OOK ...",txt
+TRX,Lanes,,Number of lanes / wavelengths on the chip,num
+TRX,Rate_Gbps,Gb/s,Per-lane data rate of the reported operating point,num
+TRX,Baud_GBd,GBd,Symbol rate of the reported operating point (= Rate for NRZ),num
+TRX,Platform,,VCSEL | SiPh-MRM | SiPh-MZM | EAM | Coherent DSP | PAM4 DSP | LED/PD | Monolithic EPIC,"VCSEL, SiPh-MRM, SiPh-MZM, EAM, Coherent DSP, PAM4 DSP, PAM4 retimer, LED/PD, Monolithic EPIC, DML"
+TRX,TX_device,,Optical TX device,txt
+TRX,RX_PD,,Photodetector,txt
+TRX,WDM_ch,,Wavelengths per fiber (1 if none),num
+TRX,Ch_spacing_GHz,GHz,WDM channel spacing,num
+TRX,Agg_Gbps,Gb/s,Aggregate throughput of the chip / link,num
+TRX,Shoreline_Gbps_mm,Gb/s/mm,Bandwidth density per mm of chip edge (shoreline),num
+TRX,Areal_Gbps_mm2,Gb/s/mm2,Bandwidth density per mm2 of chip area,num
+TRX,Energy_pJb,pJ/b,"Link energy per bit (TX+RX), as reported",num
+TRX,Power_mW,mW,Total power for the blocks in Power_scope,num
+TRX,Power_scope,,What Power/Energy includes,txt
+TRX,Laser_incl,,Laser power included?,"Y, N, NA"
+TRX,Tuning_incl,,Thermal tuning power included?,"Y, N, NA"
+TRX,TX_pJb,pJ/b,TX-side energy per bit,num
+TRX,RX_pJb,pJ/b,RX-side energy per bit,num
+TRX,Tuning_pJb,pJ/b,Thermal tuning / wavelength locking energy per bit,num
+TRX,TX_Swing_Vppd,Vppd,"TX side: driver output swing, differential peak-to-peak (Notes say if single-ended)",num
+TRX,TX_BW_GHz,GHz,"TX side: driver / TX front-end 3-dB bandwidth (electrical, or E/O with the modulator; which one in Notes)",num
+TRX,RX_Zt_dBOhm,dBOhm,RX side: transimpedance gain of the TIA / RX front end,num
+TRX,RX_BW_GHz,GHz,"RX side: RX front-end 3-dB bandwidth (electrical, or O/E with the PD; which one in Notes)",num
+TRX,RX_IRN_uArms,uArms,RX side: integrated input-referred noise current,num
+TRX,RX_IRN_pA_rtHz,pA/rtHz,RX side: average input-referred noise current density,num
+TRX,RX_Cpd_fF,fF,RX side: PD (input) capacitance,num
+TRX,Sens_dBm,dBm,RX sensitivity in the link,num
+TRX,Sens_type,,OMA or average power; Not stated = the paper does not say,"OMA, Avg, Not stated"
+TRX,ER_dB,dB,TX extinction ratio in the link,num
+TRX,OMA_dBm,dBm,TX optical modulation amplitude,num
+TRX,Laser_dBm,dBm,Laser power per wavelength into the chip / link,num
+TRX,Link_margin_dB,dB,Optical link margin at the BER target,num
+TRX,Ch_loss_dB,dB,Channel loss supported (electrical host channel at Nyquist or optical loss; which one in Notes),num
+TRX,Jitter_rms_ps,ps,TX output RMS jitter,num
+TRX,Clocking,,Forwarded clock / CDR / PLL / mesochronous ...,txt
+TRX,FEC,,"FEC used or assumed (none, KP4, iFEC, ...)",txt
+TRX,Latency_ns,ns,Link latency,num
+TRX,Reach,,"Fiber / channel used (e.g. 2 m SMF, 10 km, 1 m free space)",txt
+TRX,Area_mm2,mm2,Area per lane (TX+RX),num
+TRX,BER,,BER criterion / measured BER,txt
+TRX,Table_checked,,"Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none",txt
+TRX,Source,,PaperDB file + pages (or URL) the numbers were read from,txt
+TRX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
+TRX,Notes,,"Conditions, bounds, caveats",txt
+TRX,Group,,Colour group of the plots (VCSEL / silicon photonics / DSP-based / other platform),derived by build.py
+TRX,Energy_calc_pJb,pJ/b,"Energy_pJb, else Power_mW / Agg_Gbps",derived by build.py
+TRX,Energy_basis,,reported or Power/Agg,derived by build.py
+TRX,Primary,,Y = row represents its chip; N = another version (Same_chip) of a chip represented by another row,derived by build.py
+TRX,Duplicate_of,,For Primary = N: the ID that represents the chip,derived by build.py

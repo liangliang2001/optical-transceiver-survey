@@ -1,0 +1,40 @@
+# Batch 35 (2026-12-14): missing same-chip links between conference and journal versions.
+# Candidates came from title similarity, matching first authors and matching values (scratchpad scan of all 795 rows);
+# each pair below has matching node, rate and power/energy, and the JSSC ones were confirmed against the PaperDB text.
+# Two wrong links are corrected: JSSC2018_Ozkaya is the journal version of VLSI2017_Cevrero (same title), not of the
+# ISSCC 2018 burst-mode receiver; JSSC2020_Diels records the 28 nm receiver of ESSCIRC2019_Diels, and the 40 nm
+# receiver of ESSCIRC2018_Diels gets its own row JSSC2020_Diels-b.
+RX ASSCC2011_Amberg | Same_chip=JSSC2012_Liu-RX
+TRX ASSCC2024_Ma | Same_chip=JSSC2025_Qi
+TX BCICTS2021_Hersent | Same_chip=TMTT2024_Hersent
+TX BCICTS2023_Hersent | Same_chip=TMTT2025_Hersent
+RX CICC2011_Dong | Same_chip=JSSC2012_Dong
+TX CICC2021_Inti | Same_chip=JSSC2022_Mansuri
+RX ESSCIRC2008_Tavernier | Same_chip=JSSC2009_Tavernier
+RX ESSCIRC2018_Diels | Same_chip=JSSC2020_Diels-b
+RX ESSCIRC2019_Diels | Same_chip=JSSC2020_Diels
+TX ESSCIRC2023_Hecht | Same_chip=OFC2023_Hecht
+RX ISSCC2018_16.3 | Same_chip=-
+RX JLT2016_Saeedi | Same_chip=RFIC2014_Saeedi
+TRX JLT2021_Eppenberger | Same_chip=OFC2021_Eppenberger
+RX JSSC2009_Tavernier | Same_chip=ESSCIRC2008_Tavernier
+RX JSSC2012_Dong | Same_chip=CICC2011_Dong
+RX JSSC2012_Liu-RX | Same_chip=ASSCC2011_Amberg
+RX JSSC2018_Ozkaya | Same_chip=VLSI2017_Cevrero
+RX JSSC2020_Diels | Same_chip=ESSCIRC2019_Diels; Evidence=Full text (cross-checked); Notes=Bulk-CMOS RX with integrated Schottky PD for 1310/1550 nm; second design in 40 nm at 1 Gb/s is row JSSC2020_Diels-b; sensitivity in comparison table not extracted | Spec (text): 28 nm RX 41.8 mW at 0.9 V (40 nm: 41.5 mW); 3 Gb/s at BER 3e-8 with 0.1 dBm (1310 nm, PD bias 5.5 V); core area 190 x 145 um | Derived baud rate (NRZ).
+TX JSSC2022_Mansuri | Same_chip=CICC2021_Inti
+TRX JSSC2025_Qi | Same_chip=ASSCC2024_Ma
+TX JSSC2026_Balamurugan | Same_chip=VLSI2025_Mishra
+RX MWTL2025_Chen | Same_chip=SSCL2025_Chen;PTL2024_Chen
+TRX OFC2021_Eppenberger | Same_chip=JLT2021_Eppenberger
+TX OFC2023_Hecht | Same_chip=ESSCIRC2023_Hecht
+RX PTL2024_Chen | Same_chip=SSCL2025_Chen;MWTL2025_Chen
+RX RFIC2014_Saeedi | Same_chip=JLT2016_Saeedi
+TX RFIC2025_Liu | Same_chip=TMTT2026_Liu
+RX SSCL2025_Chen | Same_chip=PTL2024_Chen;MWTL2025_Chen
+TX TMTT2024_Hersent | Same_chip=BCICTS2021_Hersent
+TX TMTT2025_Hersent | Same_chip=BCICTS2023_Hersent
+TX TMTT2026_Liu | Same_chip=RFIC2025_Liu
+RX VLSI2017_Cevrero | Same_chip=JSSC2018_Ozkaya
+TRX VLSI2025_Mishra | Same_chip=JSSC2026_Balamurugan
++RX JSSC2020_Diels-b | Venue=JSSC; Year=2020; DOI=10.1109/JSSC.2020.2991517; Title=1310/1550 nm Optical Receivers With Schottky Photodiode in Bulk CMOS; Authors=Wouter Diels et al.; Affiliation=KU Leuven; Same_chip=ESSCIRC2018_Diels; Link_type=IM/DD; Technology=CMOS; Node_nm=40; Supply_V=0.9; Integration=Monolithic PD; Wavelength_nm=1310; Modulation=NRZ; Lanes=1; Rate_Gbps=1; Baud_GBd=1; RX_scope=AFE; TIA_type=TIA with positive capacitive feedback; PD=Schottky PD; Sens_dBm=1.4; Sens_type=Avg; Sens_BER=3.3e-11; Power_mW=41.5; Power_scope=40 nm receiver at 0.9 V; Area_mm2=0.0252; Source=JSSC_PAPERDB:JSSC/2020/JSSC_202007_p1776_1310_1550_nm_Optical_Receivers_With_Schottky.pdf; Evidence=Full text (auto); Notes=Full text (batch 35) p. 5-8: 40 nm bulk-CMOS receiver of the JSSC paper (journal version of ESSCIRC2018_Diels; the 28 nm receiver is JSSC2020_Diels). Schottky PD of 270 um2 (50% fill factor) AC-coupled to a TIA with positive capacitive feedback. 41.5 mW at 0.9 V; core 210 x 120 um. With the PD at 4 V reverse bias: BER 3.3e-11 at 1.4 dBm and 1 Gb/s (1310 nm), BER 2.5e-10 at 4.3 dBm and 0.75 Gb/s (1550 nm); at 2.5 V bias BER 1e-10 at 3.4 dBm (average modulated optical power). Derived baud rate (NRZ).
