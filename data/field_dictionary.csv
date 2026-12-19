@@ -47,7 +47,7 @@ TX,Area_mm2,mm2,Active area per lane,num
 TX,BER,,BER criterion / measured BER of the reported point,txt
 TX,Table_checked,,"Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none",txt
 TX,Source,,PaperDB file + pages (or URL) the numbers were read from,txt
-TX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
+TX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by a script; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
 TX,Notes,,"Conditions, bounds, caveats",txt
 TX,Group,,Colour group of the plots (VCSEL / Microring / MZM-EAM / other device),derived by build.py
 TX,Energy_calc_pJb,pJ/b,"Energy_pJb, else Power_mW / Rate_Gbps",derived by build.py
@@ -103,7 +103,7 @@ RX,Area_mm2,mm2,Active area per lane,num
 RX,BER,,BER criterion / measured BER,txt
 RX,Table_checked,,"Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none",txt
 RX,Source,,PaperDB file + pages (or URL) the numbers were read from,txt
-RX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
+RX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by a script; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
 RX,Notes,,"Conditions, bounds, caveats",txt
 RX,Group,,Colour group of the plots (TIA-AFE / full RX / coherent / scope not stated),derived by build.py
 RX,Energy_calc_pJb,pJ/b,"Energy_pJb, else Power_mW / Rate_Gbps",derived by build.py
@@ -169,7 +169,7 @@ TRX,Area_mm2,mm2,Area per lane (TX+RX),num
 TRX,BER,,BER criterion / measured BER,txt
 TRX,Table_checked,,"Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none",txt
 TRX,Source,,PaperDB file + pages (or URL) the numbers were read from,txt
-TRX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
+TRX,Evidence,,Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by a script; Human verified = checked by a person,"Full text (auto), Full text (cross-checked), Abstract only, Human verified"
 TRX,Notes,,"Conditions, bounds, caveats",txt
 TRX,Group,,Colour group of the plots (VCSEL / silicon photonics / DSP-based / other platform),derived by build.py
 TRX,Energy_calc_pJb,pJ/b,"Energy_pJb, else Power_mW / Agg_Gbps",derived by build.py

@@ -1,4 +1,0 @@
-# Batch 36 (2026-12-14): open cross-check items.
-# The 10 batch-19 rows read from the locally supplied published PDFs now have inventory and check records (scratchpad gen_ofc_checks.py);
-# JSSC2026_Krishnamurthy GDV_ps and JSSC2002_Kishine Vout_mVppd got their missing checks from the archived PDFs. Only the note below changes a row.
-RX JSSC2002_Kishine | Evidence=Full text (cross-checked); Notes=PDF pp. 1,8,10. The 2.5 Gb/s IC uses 0.68 W without the output buffer at 3.3 V, or 0.35 W at 2.5 V. DEMUX alone uses 180 mW. | Derived baud rate (NRZ). | Vout 750 mVpp is read from the Fig. 15 scope trace (1:8 DEMUX data output, about 1.5 div at 500 mV/div, single-ended); the paper prints no output-swing value.

@@ -1,2 +1,0 @@
-# Batch 19b - JLT2018_Moeneclaey has no comparison table to check against, so it stays at Full text (auto)
-RX JLT2018_Moeneclaey | Evidence=Full text (auto)

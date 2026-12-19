@@ -162,7 +162,7 @@ TRX = [
 EVID = [
     ("Table_checked", "", "Where the paper's performance / comparison table was read (e.g. Table I, Fig. 7.6.6); No table = the paper has none", "txt"),
     ("Source", "", "PaperDB file + pages (or URL) the numbers were read from", "txt"),
-    ("Evidence", "", "Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py; Human verified = checked by a person", EVIDENCE),
+    ("Evidence", "", "Full text (auto) = read from full text by the curator; Full text (cross-checked) = every number also located in the source pages by a script; Human verified = checked by a person", EVIDENCE),
     ("Notes", "", "Conditions, bounds, caveats", "txt"),
 ]
 

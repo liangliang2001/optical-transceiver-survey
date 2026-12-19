@@ -597,7 +597,7 @@ function foot(){const f=$('foot'),M=P.meta;f.textContent='';
   `Notes identify calculated symbol rates and the modulation used. For mixed formats, read the test conditions before comparing rates.`,
   `Design space: symbol rate (log), bits per symbol and parallel lanes (log2). Bits per symbol is lane rate / symbol rate rounded to the nearest format level (NRZ 1, PAM4 2, PAM6 2.6, PAM8 3, 16QAM 4); rows with only one of the two use their stated single format. Lanes is the Lanes column, else Wavelengths per fiber, else 1. Designs without a symbol rate or a single format are left out.`,
   `Download figure saves the current view in IEEE style (Times, 8 pt, boxed axes, 3.5 in or 7.16 in wide) as vector PDF, editable SVG or 600 dpi PNG. The PDF does not embed its standard fonts.`,
-  `Values come from the papers' full text where available, otherwise from the abstract. The Evidence column of the workbook and the CSV files records the source of each row; per-value check results are in data/verification/crosscheck.csv.`]);
+  `Values come from the papers' full text where available, otherwise from the abstract. The Evidence column of the workbook and the CSV files records how each row was read and checked.`]);
  sec('Status',[`Built ${M.built}.`,
   `${M.warnings} validation warnings remain. Run python scripts/validate.py for the list.`,
   `Source of truth: xls/OpticalSurvey.xlsx. Regenerate with python scripts/build.py. Inspired by B. Murmann, "ADC Performance Survey" (github.com/bmurmann/ADC-survey); not affiliated with IEEE.`]);

@@ -1,5 +1,0 @@
-# Batch 17b - fixes after validating batch 17 (abstract-level rows keep Evidence = Abstract only)
-RX CICC2012_Kim | Power_mW=-; Evidence=Abstract only; Notes=free-space optical wake-up RX (FLOW): 695 pW standby, 140 pJ/b at 91 b/s in active mode
-RX VLSI2014_QuanPan | Energy_pJb=2.7; PD=APD; Evidence=Abstract only; Notes=PW/DNW CMOS photodiode: 9 Gb/s at 5.35 pJ/b in 0.5 V standard mode, 18 Gb/s at 2.7 pJ/b in 12.3 V avalanche mode; 48 mW core
-RX ESSCIRC2016_Eissa | Sens_type=Not stated; Evidence=Abstract only
-RX ESSCIRC2019_Diels | Sens_type=Not stated; Area_mm2=0.0268; Evidence=Abstract only

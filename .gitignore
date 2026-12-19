@@ -9,11 +9,22 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# discovery cache (raw API responses and abstracts; publisher text stays local)
-data/candidates/.cache/
-
-# raw keyword index of the local paper databases (scripts/discover.py); data/screening.csv holds the decisions
-data/screening_fulltext.csv
-
-# earlier prototype, kept local
+# working files of the maintainer, kept local: curation records, checks, literature search and the tools for them
 archive/
+data/candidates/
+data/curation/
+data/verification/
+data/screening.csv
+data/screening_fulltext.csv
+docs/curation_log.md
+docs/maintainer_notes.md
+scripts/apply_patch.py
+scripts/cards.py
+scripts/crosscheck.py
+scripts/discover.py
+scripts/discover_venues.py
+scripts/fulltext.py
+scripts/maint.py
+scripts/make_master.py
+scripts/needs_fulltext.py
+scripts/paperdb.py

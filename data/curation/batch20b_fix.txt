@@ -1,3 +1,0 @@
-# Batch 20b - consistency fix after batch 20 (2026-12-11)
-# OFC2017_Choi: abstract states 3.59 pJ/b and an 84 mW driver; the two do not agree at 64 Gb/s, keep the pJ/b headline, power stays in Notes
-TX OFC2017_Choi | Power_mW=-; Evidence=Abstract only; Notes=EML TOSA: 56 GBd NRZ and 64 Gb/s PAM-4 eyes; abstract gives 3.59 pJ/b and an 84 mW driver (not consistent at 64 Gb/s)

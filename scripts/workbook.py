@@ -44,7 +44,7 @@ README = [
     ("Every DOI cell is a link to the paper (https://doi.org/...); the scripts refresh the links whenever they save the workbook.", ""),
     ("Bounds (e.g. BER<1e-12, BW>50 GHz): numeric cell holds the bound, Notes say it is a bound.", ""),
     ("Same_chip links conference and journal versions of the same chip (e.g. ISSCC or VLSI paper and its JSSC extension; several IDs separated by ;) so plots can count each chip once.", ""),
-    ("Evidence: Pending (not yet extracted) / Abstract only / Full text (auto) = read by the curator from the paper text / Full text (cross-checked) = every number also located in the source pages by scripts/crosscheck.py / Human verified = checked by a person.", ""),
+    ("Evidence: Pending (not yet extracted) / Abstract only / Full text (auto) = read by the curator from the paper text / Full text (cross-checked) = every number also located in the source pages by a script / Human verified = checked by a person.", ""),
     ("ISSCC digest comparison tables are images, so ISSCC values come from the paper body text; check figures when verifying.", ""),
     ("", ""),
     ("Adding a paper", "h"),
